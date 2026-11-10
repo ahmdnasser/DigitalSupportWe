@@ -71,5 +71,6 @@ describe('reply storage and imports', () => {
     expect(imported.publicOverrides.shared.title).toBe('My title');
     expect(imported.favorites).toContain('shared');
     expect(imported.customReplies[0].id).toBe('1');
+    expect(imported.categories).toContain('Custom');
   });
 });
