@@ -2,10 +2,12 @@ MASTER PROJECT BRIEF — QUICKREPLY
 =================================
 
 Purpose
-Maintain a personal, local-first React + TypeScript + Vite dashboard for Arabic canned responses. The app is unofficial and independent, uses a purple-inspired interface, and must not imply WE endorsement or use unauthorized company marks.
+Maintain an independent React + TypeScript + Vite support dashboard named We Digital Support. The interface is purple-inspired and must not imply WE endorsement or use unauthorized company marks.
 
 Implemented scope
-- Preserve the existing 111 seed responses and 10 original categories.
+- Preserve the existing 111 shared seed responses and 10 original categories; keep shared replies protected from deletion and global editing.
+- Give every username separate personal replies, categories, favorites, recent items, theme, handling preferences, and private overrides of shared replies.
+- Disclose that username-only profiles are local to the current browser and are not verified accounts.
 - Search/filter, favorites, counts, copy feedback, and recent copies.
 - Create, edit, confirm deletion, and customize response categories.
 - Personalize brace variables before copying.
@@ -19,4 +21,4 @@ Build and deploy
 Use npm install, npm run build, and npm run preview. Vercel settings: Vite preset, npm install, npm run build, dist. GitHub: https://github.com/ahmdnasser/DigitalSupportWe. Production site: https://we-chat-lazy.vercel.app. Deployment is confirmed ready; lab performance results and test conditions are in docs/DEPLOYMENT.txt.
 
 Known limitations
-Focused Vitest unit tests cover template helpers and reply storage/import validation. No authentication, team access, shared storage, or cross-device synchronization is configured. Clipboard and localStorage behavior depend on browser support. Bundled wording is example content and must be checked against authorized procedures.
+Username entry is not authentication: another person using the same browser can open that username, and workspaces do not sync across browsers/devices. There is no server-side identity or database. Export JSON backups for recovery. Clipboard and localStorage behavior depend on browser support. Bundled wording is example content and must be checked against authorized procedures.

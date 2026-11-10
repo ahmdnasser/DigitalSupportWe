@@ -1,6 +1,6 @@
 DESIGN ASSETS & BRAND GUIDANCE
 =============================
-APP NAME: QuickReply / Support Toolkit
+APP NAME: We Digital Support
 PRIMARY COLOR (inspired purple): #6F2C91
 DEEP PURPLE: #5C237B
 DARK TEXT: #292436

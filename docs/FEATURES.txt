@@ -1,26 +1,29 @@
-QUICKREPLY FEATURE GUIDE
-========================
+WE DIGITAL SUPPORT — FEATURE GUIDE
+==================================
 
-Implemented
-- 111 original Arabic response templates in 10 default categories, preserved in src/data/replies.json.
-- Search across shortcut, title, category, Arabic response text, and English text.
-- Filter by default and custom category; favorite/unfavorite; counts for replies, favorites, and categories.
-- Copy-to-clipboard confirmation and a locally saved five-item recent-copy list.
-- Add/edit/delete replies, shortcut validation, custom category creation, and confirmation before delete.
-- Placeholder dialogs support any `{variable}` token, including {number}, {issue}, {customer}, {ticket}, and {duration}.
-- localStorage persistence; invalid stored data falls back to the bundled responses.
-- JSON import with reply schema, size, unique ID, and unique shortcut checks; replacement requires confirmation.
-- JSON and TXT export, plus confirmed restoration of bundled defaults.
-- Responsive layout, RTL response body, keyboard shortcuts, and light/dark themes.
-- Unofficial branding language; no WE logo or claim of company affiliation.
+Shared reply library
+- 111 bundled Arabic templates in 10 default categories.
+- Shared replies are immutable in the client app: no delete control and edits are saved as per-username overlays.
+- Search by shortcut, title, category, Arabic text, or English text; category filtering and progressive rendering.
+- Smart placeholders support {number}, {issue}, {customer}, {ticket}, {duration}, and other variable names.
+- One-click copy, success-only confirmation, failure fallback, and per-workspace recent-copy list.
 
-Shortcuts
-Ctrl/⌘ + K: focus search
-Ctrl/⌘ + N: add a response
-Esc: close the active dialog
+Username workspaces
+- Enter a username to open its workspace; usernames are case-insensitive for local storage keys.
+- Each username has separate custom replies, categories, favorites, theme, handling notes, recent items, and personal versions of shared replies.
+- Users can add/edit/delete their own replies, but cannot delete the shared 111 replies.
+- Existing legacy QuickReply data migrates once into the first username workspace in this browser.
+- JSON backup/import covers that workspace only. Imports are validated and cannot replace shared data. TXT export downloads readable replies.
 
-Data flow
-The browser stores response data under quickreply.replies.v1, custom categories under quickreply.categories.v1, theme preference under quickreply.theme.v1, and recent item IDs under quickreply.recent.v1. This is device/browser local and is not encrypted or synced. Export JSON before major edits or reset. Imported files replace the current response collection only after validation and confirmation.
+Storage and privacy limits
+- Active username: we-digital-support.active-user.v1.
+- Per-user profiles: we-digital-support.workspace.v1:<encoded normalized username>.
+- Data is browser-local localStorage; there is no backend, authentication, sync, or recovery service.
+- Username-only entry does not prove identity. Anyone on the same browser can enter an existing username and access its local profile. The same username on another device has a separate profile.
+- Do not save customer data, passwords, one-time codes, or sensitive details.
 
-Safety and limits
-Do not save credentials, one-time codes, or real customer data. Check all template content against current authorized support procedures. Clipboard and localStorage support depends on the browser. There is no multi-user backend, authentication, analytics, or synchronization.
+UI
+- We Digital Support name, purple independent theme, responsive layout, RTL Arabic responses, keyboard shortcuts, and light/dark mode.
+- Keyboard: Ctrl/⌘ + K searches, Ctrl/⌘ + N adds a personal reply, Esc closes dialogs.
+- Hero agent art is stable per tab session; illustration assets are optimized WebP and respect reduced-motion preferences.
+- No company logos or claims of official affiliation.
