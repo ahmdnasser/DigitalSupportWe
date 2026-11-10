@@ -18,4 +18,4 @@ ADDITIONAL ASSET FILES
 - src/data/replies.json — structured editable response database
 - src/styles.css — complete style tokens and responsive CSS
 - public/assets/favicon.svg — scalable generic favicon
-No stock images, licensed company graphics, hidden fonts, or third-party image dependencies are included.
+Supplied transparent illustrations are optimized as WebP assets under public/assets/illustrations/. The original files included a male agent combined with folders/workflow art, a female agent, stacked response cards, stopwatch, copy guidance, favorites, and two support-team scenes. Folder and workflow visuals are crops from the combined male-agent source; separate standalone originals were not supplied. No monitor photographs are used. No additional runtime image dependencies or remote image services are used.

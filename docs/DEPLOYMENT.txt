@@ -2,12 +2,17 @@ DEPLOYMENT GUIDE
 ================
 
 Vercel (Vite / React)
-1. Connect the GitHub repository to Vercel.
-2. Select the Vite framework preset.
-3. Install command: npm install
-4. Build command: npm run build
-5. Output directory: dist
-6. Deploy to production; Vercel provides HTTPS automatically.
+Production site: https://we-chat-lazy.vercel.app
+Project: https://vercel.com/ahmed-0b36/we-chat-lazy
+GitHub source: https://github.com/ahmdnasser/DigitalSupportWe (main)
+
+Verified deployment
+- Production status: Ready, confirmed in the Vercel project overview.
+- Source commit: aa83248c7ce42fc9e1a54924b932b2284f80ae7c
+- Install command: npm install
+- Build command: npm run build
+- Output directory: dist
+- HTTPS is served by Vercel.
 
 This project uses client-side view state only and currently has no deep-link routes. If routes are added later, configure an SPA rewrite to /index.html before deployment.
 
@@ -17,10 +22,13 @@ Local verification
 - npm run preview
 
 GitHub repository
-The supplied target is https://github.com/ahmdnasser/DigitalSupportWe.git. The repository was observed in GitHub's empty-repository quick setup state before push. Visibility: inspect in GitHub settings before sharing deployment URLs.
+The user-supplied target is https://github.com/ahmdnasser/DigitalSupportWe.git. The project was pushed to main. The repository is private; grant access to collaborators through GitHub settings.
 
-Vercel deployment
-Production deployment URL: pending deployment and browser verification.
+Performance (Lighthouse lab run)
+- Before: mobile 99, desktop 100. Mobile FCP 1.4 s, LCP 1.4 s, CLS 0, TBT 80 ms; desktop FCP 0.3 s, LCP 0.3 s, CLS 0, TBT 0 ms.
+- After: mobile 98, desktop 100. Mobile FCP 1.4 s, LCP 2.2 s, CLS 0, TBT 30 ms; desktop FCP 0.3 s, LCP 0.5 s, CLS 0, TBT 0 ms.
+- Measured against the production build in local Vite preview with Lighthouse 13.6.0 and Chrome on the same machine. Lighthouse mobile emulation/throttling was used for mobile; `--preset=desktop` was used for desktop. These are lab measurements, not field metrics. No field INP data is available.
+- The final mobile LCP remains under the 2.5 s target and CLS is 0. The added selected hero/support artwork raises transferred bytes versus the before run; below-fold team artwork is lazy-loaded. Results can vary between runs and devices.
 
 Data
-The application is static and has no server-side storage. Replies, custom categories, theme preference, and recent-copy history remain in the browser's localStorage. Browser storage is not encrypted or shared between devices. Avoid sensitive customer data.
+The application is static and has no server-side storage. Replies, custom categories, theme preference, and recent-copy history remain in the browser's localStorage. Hero illustration choice is stored in sessionStorage for the current tab. Browser storage is not encrypted or shared between devices. Avoid sensitive customer data.

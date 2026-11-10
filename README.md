@@ -38,7 +38,9 @@ Local data is specific to the browser and device; it is not encrypted or synchro
 
 ## Deploy
 
-Deployment settings and status are in [docs/DEPLOYMENT.txt](docs/DEPLOYMENT.txt). Configure a Vite project with install command `npm install`, build command `npm run build`, and output directory `dist`.
+Live production site: [https://we-chat-lazy.vercel.app](https://we-chat-lazy.vercel.app). Source: [GitHub](https://github.com/ahmdnasser/DigitalSupportWe).
+
+Deployment settings and verification are in [docs/DEPLOYMENT.txt](docs/DEPLOYMENT.txt). Vercel uses the Vite preset, `npm install`, `npm run build`, and `dist`.
 
 ## Limitations
 
