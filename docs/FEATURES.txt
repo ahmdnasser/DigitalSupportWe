@@ -1,0 +1,26 @@
+QUICKREPLY FEATURE GUIDE
+========================
+
+Implemented
+- 111 original Arabic response templates in 10 default categories, preserved in src/data/replies.json.
+- Search across shortcut, title, category, Arabic response text, and English text.
+- Filter by default and custom category; favorite/unfavorite; counts for replies, favorites, and categories.
+- Copy-to-clipboard confirmation and a locally saved five-item recent-copy list.
+- Add/edit/delete replies, shortcut validation, custom category creation, and confirmation before delete.
+- Placeholder dialogs support any `{variable}` token, including {number}, {issue}, {customer}, {ticket}, and {duration}.
+- localStorage persistence; invalid stored data falls back to the bundled responses.
+- JSON import with reply schema, size, unique ID, and unique shortcut checks; replacement requires confirmation.
+- JSON and TXT export, plus confirmed restoration of bundled defaults.
+- Responsive layout, RTL response body, keyboard shortcuts, and light/dark themes.
+- Unofficial branding language; no WE logo or claim of company affiliation.
+
+Shortcuts
+Ctrl/⌘ + K: focus search
+Ctrl/⌘ + N: add a response
+Esc: close the active dialog
+
+Data flow
+The browser stores response data under quickreply.replies.v1, custom categories under quickreply.categories.v1, theme preference under quickreply.theme.v1, and recent item IDs under quickreply.recent.v1. This is device/browser local and is not encrypted or synced. Export JSON before major edits or reset. Imported files replace the current response collection only after validation and confirmation.
+
+Safety and limits
+Do not save credentials, one-time codes, or real customer data. Check all template content against current authorized support procedures. Clipboard and localStorage support depends on the browser. There is no multi-user backend, authentication, analytics, or synchronization.

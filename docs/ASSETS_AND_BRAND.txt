@@ -1,0 +1,21 @@
+DESIGN ASSETS & BRAND GUIDANCE
+=============================
+APP NAME: QuickReply / Support Toolkit
+PRIMARY COLOR (inspired purple): #6F2C91
+DEEP PURPLE: #5C237B
+DARK TEXT: #292436
+LIGHT PURPLE SURFACE: #F1E7F8
+PAGE BACKGROUND: #F8F7FB
+WHITE: #FFFFFF
+FONT: DM Sans, IBM Plex Sans Arabic, system fallback.
+ICON PACK: lucide-react (SVG icons as components)
+CUSTOM FAVICON: public/assets/favicon.svg (generic chat bubble, not WE logo)
+
+Brand disclaimer: This is an unofficial, independent customer-support productivity site inspired by a purple aesthetic. WE owns its own trademarks and brand identity. Do not use its official logo or imply endorsement without authorization.
+
+ADDITIONAL ASSET FILES
+- public/assets/replies.txt — all initial response texts
+- src/data/replies.json — structured editable response database
+- src/styles.css — complete style tokens and responsive CSS
+- public/assets/favicon.svg — scalable generic favicon
+No stock images, licensed company graphics, hidden fonts, or third-party image dependencies are included.

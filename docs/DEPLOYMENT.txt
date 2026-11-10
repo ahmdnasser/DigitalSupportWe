@@ -1,0 +1,26 @@
+DEPLOYMENT GUIDE
+================
+
+Vercel (Vite / React)
+1. Connect the GitHub repository to Vercel.
+2. Select the Vite framework preset.
+3. Install command: npm install
+4. Build command: npm run build
+5. Output directory: dist
+6. Deploy to production; Vercel provides HTTPS automatically.
+
+This project uses client-side view state only and currently has no deep-link routes. If routes are added later, configure an SPA rewrite to /index.html before deployment.
+
+Local verification
+- npm install
+- npm run build
+- npm run preview
+
+GitHub repository
+The supplied target is https://github.com/ahmdnasser/DigitalSupportWe.git. The repository was observed in GitHub's empty-repository quick setup state before push. Visibility: inspect in GitHub settings before sharing deployment URLs.
+
+Vercel deployment
+Production deployment URL: pending deployment and browser verification.
+
+Data
+The application is static and has no server-side storage. Replies, custom categories, theme preference, and recent-copy history remain in the browser's localStorage. Browser storage is not encrypted or shared between devices. Avoid sensitive customer data.

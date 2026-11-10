@@ -1,0 +1,20 @@
+MASTER PROJECT BRIEF — QUICKREPLY
+=================================
+
+Purpose
+Maintain a personal, local-first React + TypeScript + Vite dashboard for Arabic canned responses. The app is unofficial and independent, uses a purple-inspired interface, and must not imply WE endorsement or use unauthorized company marks.
+
+Implemented scope
+- Preserve the existing 111 seed responses and 10 original categories.
+- Search/filter, favorites, counts, copy feedback, and recent copies.
+- Create, edit, confirm deletion, and customize response categories.
+- Personalize brace variables before copying.
+- Persist locally with malformed-storage fallback; validate JSON imports; export JSON and TXT; confirm import replacement and default restoration.
+- Responsive UI, RTL Arabic reply text, keyboard shortcuts, and light/dark themes.
+- Keep customer data local. Do not add analytics, credentials, sensitive customer data, or automatic uploads.
+
+Build and deploy
+Use npm install, npm run build, and npm run preview. Vercel settings: Vite preset, npm install, npm run build, dist. The supplied repository target is https://github.com/ahmdnasser/DigitalSupportWe.git. Deployment details should be recorded in docs/DEPLOYMENT.txt after a production deploy is confirmed.
+
+Known limitations
+Focused Vitest unit tests cover template helpers and reply storage/import validation. No authentication, team access, shared storage, or cross-device synchronization is configured. Clipboard and localStorage behavior depend on browser support. Bundled wording is example content and must be checked against authorized procedures.

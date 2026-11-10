@@ -1,0 +1,10 @@
+import type { Reply, Category } from '../types';
+const KEY='quickreply.replies.v1';
+const CATEGORIES_KEY='quickreply.categories.v1';
+const CATEGORIES:Category[]=['Greetings','Hold & Follow-up','Empathy','Diagnosis','DSL & Router','Wi-Fi & Speed','Complaints','Billing','No Response','Closing'];
+function validReply(v:unknown):v is Reply { if(!v||typeof v!=='object')return false; const r=v as Record<string,unknown>;return typeof r.id==='string'&&!!r.id.trim()&&typeof r.code==='string'&&!!r.code.trim()&&typeof r.title==='string'&&!!r.title.trim()&&typeof r.text==='string'&&!!r.text.trim()&&typeof r.favorite==='boolean'&&typeof r.category==='string'&&!!r.category.trim()&&r.category.trim().length<=60; }
+export function loadReplies(fallback:Reply[]):Reply[]{try{const s=localStorage.getItem(KEY);if(!s)return fallback;const parsed:unknown=JSON.parse(s);return Array.isArray(parsed)&&parsed.every(validReply)?parsed:fallback;}catch{return fallback;}}
+export function saveReplies(value:Reply[]){try{localStorage.setItem(KEY,JSON.stringify(value));}catch{ /* Browser may disable local persistence */ }}
+export function loadCategories(fallback:Category[]=CATEGORIES):Category[]{try{const parsed:unknown=JSON.parse(localStorage.getItem(CATEGORIES_KEY)||'null');return Array.isArray(parsed)&&parsed.every(x=>typeof x==='string'&&x.trim())?[...new Set([...fallback,...parsed])]:fallback;}catch{return fallback;}}
+export function saveCategories(value:Category[]){try{localStorage.setItem(CATEGORIES_KEY,JSON.stringify(value));}catch{/* Browser may disable local persistence */}}
+export function parseImport(text:string):Reply[]{const parsed:unknown=JSON.parse(text);if(!Array.isArray(parsed)||!parsed.every(validReply))throw new Error('Expected a JSON array of replies with valid categories.');if(parsed.length>5000)throw new Error('Import is limited to 5,000 responses.');const ids=new Set(parsed.map(x=>x.id));if(ids.size!==parsed.length)throw new Error('Duplicate IDs in imported file.');const codes=new Set(parsed.map(x=>x.code.trim().toLocaleLowerCase()));if(codes.size!==parsed.length)throw new Error('Duplicate shortcut codes in imported file.');return parsed;}
