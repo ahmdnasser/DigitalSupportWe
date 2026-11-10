@@ -1,0 +1,890 @@
+[
+  {
+    "id": "/g01",
+    "code": "/g01",
+    "title": "Welcome - evening",
+    "category": "Greetings",
+    "text": "مساء الخير يا فندم، أهلاً وسهلاً بحضرتك في WE، يارب تكون بخير. أقدر أساعد حضرتك إزاي؟",
+    "favorite": false
+  },
+  {
+    "id": "/g02",
+    "code": "/g02",
+    "title": "Welcome - morning",
+    "category": "Greetings",
+    "text": "صباح الخير يا فندم، أهلاً بحضرتك، أتمنى يكون يومك سعيد. تحت أمر حضرتك.",
+    "favorite": false
+  },
+  {
+    "id": "/g03",
+    "code": "/g03",
+    "title": "Quick welcome",
+    "category": "Greetings",
+    "text": "أهلاً وسهلاً بحضرتك يا فندم، نورتنا. استفسار حضرتك بخصوص إيه؟",
+    "favorite": false
+  },
+  {
+    "id": "/g04",
+    "code": "/g04",
+    "title": "Returning customer",
+    "category": "Greetings",
+    "text": "أهلاً بحضرتك مرة تانية يا فندم، تحت أمرك، خليني أراجع مع حضرتك المشكلة.",
+    "favorite": false
+  },
+  {
+    "id": "/g05",
+    "code": "/g05",
+    "title": "Confirm line and issue",
+    "category": "Greetings",
+    "text": "مساء الخير يا فندم، استفسار حضرتك بخصوص الرقم {number} والمشكلة هي {issue}، مضبوط كده؟",
+    "favorite": true
+  },
+  {
+    "id": "/g06",
+    "code": "/g06",
+    "title": "Supportive opening",
+    "category": "Greetings",
+    "text": "أهلاً بحضرتك يا فندم، بشكرك على تواصلك معانا، وهكون مع حضرتك خطوة بخطوة.",
+    "favorite": false
+  },
+  {
+    "id": "/g07",
+    "code": "/g07",
+    "title": "Unclear enquiry",
+    "category": "Greetings",
+    "text": "ممكن حضرتك توضحلي استفسارك بشكل أكتر عشان أقدر أساعدك بأفضل شكل؟",
+    "favorite": false
+  },
+  {
+    "id": "/g08",
+    "code": "/g08",
+    "title": "Determine service",
+    "category": "Greetings",
+    "text": "هل استفسار حضرتك بخصوص الإنترنت الأرضي ولا خدمة تانية؟",
+    "favorite": false
+  },
+  {
+    "id": "/h01",
+    "code": "/h01",
+    "title": "Two-minute review",
+    "category": "Hold & Follow-up",
+    "text": "هراجع مشكلة حضرتك حالًا، هستأذنك في دقيقتين أراجع بيانات الخط وأرجع لحضرتك.",
+    "favorite": true
+  },
+  {
+    "id": "/h02",
+    "code": "/h02",
+    "title": "General review",
+    "category": "Hold & Follow-up",
+    "text": "هستأذن حضرتك في وقت بسيط أراجع تفاصيل الخدمة وأفيدك بشكل أدق.",
+    "favorite": false
+  },
+  {
+    "id": "/h03",
+    "code": "/h03",
+    "title": "Extend hold",
+    "category": "Hold & Follow-up",
+    "text": "بشكر حضرتك جدًا على صبرك، لسه براجع التفاصيل الخاصة بالمشكلة.",
+    "favorite": false
+  },
+  {
+    "id": "/h04",
+    "code": "/h04",
+    "title": "Return from hold",
+    "category": "Hold & Follow-up",
+    "text": "متشكر جدًا لانتظار حضرتك يا فندم، خليني أوضحلك نتيجة المراجعة.",
+    "favorite": false
+  },
+  {
+    "id": "/h05",
+    "code": "/h05",
+    "title": "Apologize for wait",
+    "category": "Hold & Follow-up",
+    "text": "مقدر وقت حضرتك، وبعتذر عن مدة الانتظار. هكمل مع حضرتك مراجعة المشكلة.",
+    "favorite": false
+  },
+  {
+    "id": "/h06",
+    "code": "/h06",
+    "title": "Before diagnosis",
+    "category": "Hold & Follow-up",
+    "text": "هراجع حالة الخدمة من عندي الأول قبل ما نبدأ أي خطوات على الراوتر.",
+    "favorite": false
+  },
+  {
+    "id": "/h07",
+    "code": "/h07",
+    "title": "Start steps",
+    "category": "Hold & Follow-up",
+    "text": "شكرًا لانتظار حضرتك، ممكن نكمل مع بعض بعض الخطوات البسيطة؟",
+    "favorite": false
+  },
+  {
+    "id": "/h08",
+    "code": "/h08",
+    "title": "Review next action",
+    "category": "Hold & Follow-up",
+    "text": "هراجع البيانات المتاحة وأوضح لحضرتك النتيجة والخطوة المناسبة.",
+    "favorite": false
+  },
+  {
+    "id": "/h09",
+    "code": "/h09",
+    "title": "Request a moment",
+    "category": "Hold & Follow-up",
+    "text": "لو تسمحلي يا فندم لحظات بسيطة أتأكد من البيانات.",
+    "favorite": false
+  },
+  {
+    "id": "/h10",
+    "code": "/h10",
+    "title": "Long review",
+    "category": "Hold & Follow-up",
+    "text": "بشكرك على صبرك يا فندم، المراجعة مستمرة وهقول لحضرتك المعلومات المؤكدة بمجرد ما تتاح.",
+    "favorite": false
+  },
+  {
+    "id": "/a01",
+    "code": "/a01",
+    "title": "General apology",
+    "category": "Empathy",
+    "text": "بنعتذر لحضرتك عن أي مشكلة واجهتك، ومتفهم تمامًا الإزعاج اللي حصل.",
+    "favorite": true
+  },
+  {
+    "id": "/a02",
+    "code": "/a02",
+    "title": "Angry customer",
+    "category": "Empathy",
+    "text": "متفهم إن حضرتك متضايق من الموقف ده، وبعتذرلك عن التجربة، وخليني أساعدك بالمتاح.",
+    "favorite": false
+  },
+  {
+    "id": "/a03",
+    "code": "/a03",
+    "title": "Outage",
+    "category": "Empathy",
+    "text": "مقدر تمامًا أهمية استقرار الخدمة بالنسبة لحضرتك، وبعتذر عن أي تعطيل حصل.",
+    "favorite": false
+  },
+  {
+    "id": "/a04",
+    "code": "/a04",
+    "title": "Repeated contact",
+    "category": "Empathy",
+    "text": "متفهم إن حضرتك اتواصلت أكتر من مرة لنفس المشكلة، وبعتذر عن الإزعاج المتكرر.",
+    "favorite": false
+  },
+  {
+    "id": "/a05",
+    "code": "/a05",
+    "title": "Delayed resolution",
+    "category": "Empathy",
+    "text": "مقدر وقت حضرتك، وبعتذر إن المشكلة أخدت وقت أطول من المتوقع.",
+    "favorite": false
+  },
+  {
+    "id": "/a06",
+    "code": "/a06",
+    "title": "Misunderstanding",
+    "category": "Empathy",
+    "text": "بعتذر لحضرتك عن أي سوء فهم حصل، وخليني أوضح التفاصيل بشكل أدق.",
+    "favorite": false
+  },
+  {
+    "id": "/a07",
+    "code": "/a07",
+    "title": "Need explanation",
+    "category": "Empathy",
+    "text": "أكيد من حق حضرتك تعرف سبب المشكلة والخطوات المطلوبة، وهراجع المتاح وأوضحه.",
+    "favorite": false
+  },
+  {
+    "id": "/a08",
+    "code": "/a08",
+    "title": "Thank for patience",
+    "category": "Empathy",
+    "text": "بشكرك جدًا على صبرك وتعاونك معايا، وبتفهم استياء حضرتك من الموقف.",
+    "favorite": false
+  },
+  {
+    "id": "/a09",
+    "code": "/a09",
+    "title": "Customer objection",
+    "category": "Empathy",
+    "text": "متفهم أهمية الموضوع بالنسبة لحضرتك، وخليني أراجع التفاصيل بشكل صحيح.",
+    "favorite": false
+  },
+  {
+    "id": "/a10",
+    "code": "/a10",
+    "title": "Unsatisfactory experience",
+    "category": "Empathy",
+    "text": "بعتذر عن أي تجربة غير مرضية، وهراجع الخيارات المتاحة للتعامل مع المشكلة.",
+    "favorite": false
+  },
+  {
+    "id": "/q01",
+    "code": "/q01",
+    "title": "All devices",
+    "category": "Diagnosis",
+    "text": "المشكلة موجودة على كل الأجهزة ولا جهاز واحد بس؟",
+    "favorite": false
+  },
+  {
+    "id": "/q02",
+    "code": "/q02",
+    "title": "When did it start",
+    "category": "Diagnosis",
+    "text": "المشكلة بدأت مع حضرتك من إمتى تحديدًا يا فندم؟",
+    "favorite": false
+  },
+  {
+    "id": "/q03",
+    "code": "/q03",
+    "title": "Always or intermittent",
+    "category": "Diagnosis",
+    "text": "المشكلة مستمرة طول الوقت ولا بتحصل بشكل متقطع؟",
+    "favorite": false
+  },
+  {
+    "id": "/q04",
+    "code": "/q04",
+    "title": "Router LEDs",
+    "category": "Diagnosis",
+    "text": "ممكن حضرتك تقولي حالة لمبات Power وDSL وInternet في الراوتر حاليًا؟",
+    "favorite": false
+  },
+  {
+    "id": "/q05",
+    "code": "/q05",
+    "title": "Wi-Fi or LAN",
+    "category": "Diagnosis",
+    "text": "حضرتك متصل بالإنترنت عن طريق Wi-Fi ولا كابل LAN؟",
+    "favorite": false
+  },
+  {
+    "id": "/q06",
+    "code": "/q06",
+    "title": "Restart already",
+    "category": "Diagnosis",
+    "text": "هل حضرتك جربت تعمل Restart للراوتر قبل ما تتواصل معانا؟",
+    "favorite": false
+  },
+  {
+    "id": "/q07",
+    "code": "/q07",
+    "title": "DSL steady",
+    "category": "Diagnosis",
+    "text": "هل لمبة DSL ثابتة ولا بتفصل وتوصل؟",
+    "favorite": false
+  },
+  {
+    "id": "/q08",
+    "code": "/q08",
+    "title": "Phone dial tone",
+    "category": "Diagnosis",
+    "text": "هل التليفون الأرضي فيه حرارة حاليًا يا فندم؟",
+    "favorite": false
+  },
+  {
+    "id": "/q09",
+    "code": "/q09",
+    "title": "Noise on phone",
+    "category": "Diagnosis",
+    "text": "هل حضرتك بتسمع أي تشويش في التليفون الأرضي؟",
+    "favorite": false
+  },
+  {
+    "id": "/q10",
+    "code": "/q10",
+    "title": "Recent changes",
+    "category": "Diagnosis",
+    "text": "هل في أي تغيير حصل مؤخرًا في التوصيلات أو مكان الراوتر؟",
+    "favorite": false
+  },
+  {
+    "id": "/q11",
+    "code": "/q11",
+    "title": "Single website",
+    "category": "Diagnosis",
+    "text": "المشكلة على موقع معين ولا على كل المواقع؟",
+    "favorite": false
+  },
+  {
+    "id": "/q12",
+    "code": "/q12",
+    "title": "Network visible",
+    "category": "Diagnosis",
+    "text": "هل اسم شبكة الـ Wi-Fi ظاهر عندك على الأجهزة؟",
+    "favorite": false
+  },
+  {
+    "id": "/q13",
+    "code": "/q13",
+    "title": "Near router",
+    "category": "Diagnosis",
+    "text": "هل حضرتك موجود جنب الراوتر عشان نقدر نجرب الخطوات سوا؟",
+    "favorite": false
+  },
+  {
+    "id": "/q14",
+    "code": "/q14",
+    "title": "Type of slow speed",
+    "category": "Diagnosis",
+    "text": "البطء في فتح المواقع ولا التحميل ولا الاتنين؟",
+    "favorite": false
+  },
+  {
+    "id": "/q15",
+    "code": "/q15",
+    "title": "Error message",
+    "category": "Diagnosis",
+    "text": "ممكن حضرتك توضحلي رسالة الخطأ اللي بتظهر على الجهاز؟",
+    "favorite": false
+  },
+  {
+    "id": "/dsl01",
+    "code": "/dsl01",
+    "title": "Power check",
+    "category": "DSL & Router",
+    "text": "ممكن حضرتك تتأكد إن الراوتر متوصل بالكهرباء ولمبة Power منورة؟",
+    "favorite": false
+  },
+  {
+    "id": "/dsl02",
+    "code": "/dsl02",
+    "title": "DSL cable",
+    "category": "DSL & Router",
+    "text": "هطلب من حضرتك تتأكد إن كابل التليفون متوصل كويس بمدخل DSL خلف الراوتر.",
+    "favorite": false
+  },
+  {
+    "id": "/dsl03",
+    "code": "/dsl03",
+    "title": "Power cycle",
+    "category": "DSL & Router",
+    "text": "ممكن تفصل الراوتر من الكهرباء لمدة 30 ثانية وتشغله مرة تانية وتبلغني بحالة اللمبات؟",
+    "favorite": false
+  },
+  {
+    "id": "/dsl04",
+    "code": "/dsl04",
+    "title": "Check cable",
+    "category": "DSL & Router",
+    "text": "نتأكد إن سلك التليفون مفيهوش أي قطع أو تلف ظاهر.",
+    "favorite": false
+  },
+  {
+    "id": "/dsl05",
+    "code": "/dsl05",
+    "title": "Test wall socket",
+    "category": "DSL & Router",
+    "text": "ممكن نجرب نوصل الراوتر مباشرة بالبريزة الرئيسية مؤقتًا، لو التوصيلات تسمح؟",
+    "favorite": false
+  },
+  {
+    "id": "/dsl06",
+    "code": "/dsl06",
+    "title": "Unstable DSL",
+    "category": "DSL & Router",
+    "text": "بما إن لمبة DSL مش ثابتة، هنركز على فحص إشارة الخط والتوصيلات الأول.",
+    "favorite": false
+  },
+  {
+    "id": "/dsl07",
+    "code": "/dsl07",
+    "title": "Internet LED off",
+    "category": "DSL & Router",
+    "text": "بما إن DSL ثابتة وInternet مش منورة، هراجع مع حضرتك حالة الاتصال والإعدادات.",
+    "favorite": false
+  },
+  {
+    "id": "/dsl08",
+    "code": "/dsl08",
+    "title": "Weak Wi-Fi",
+    "category": "DSL & Router",
+    "text": "ممكن تقرب الجهاز من الراوتر وتجرب الاتصال مرة تانية؟",
+    "favorite": false
+  },
+  {
+    "id": "/dsl09",
+    "code": "/dsl09",
+    "title": "Internet with phone",
+    "category": "DSL & Router",
+    "text": "هل الإنترنت بيفصل وقت استخدام التليفون الأرضي؟",
+    "favorite": false
+  },
+  {
+    "id": "/dsl10",
+    "code": "/dsl10",
+    "title": "Second device",
+    "category": "DSL & Router",
+    "text": "ممكن حضرتك تجرب الاتصال من جهاز تاني وتشوف نفس المشكلة موجودة ولا لأ؟",
+    "favorite": false
+  },
+  {
+    "id": "/dsl11",
+    "code": "/dsl11",
+    "title": "Reset safety",
+    "category": "DSL & Router",
+    "text": "ياريت حضرتك ما تضغطش على زرار Reset خلف الراوتر حاليًا، لأنه ممكن يرجعه لإعدادات المصنع.",
+    "favorite": false
+  },
+  {
+    "id": "/dsl12",
+    "code": "/dsl12",
+    "title": "Splitter wiring",
+    "category": "DSL & Router",
+    "text": "مدخل Line في الـ Splitter بيتوصل بخط التليفون، ومخرج DSL للراوتر، ومخرج Phone للتليفون.",
+    "favorite": false
+  },
+  {
+    "id": "/dsl13",
+    "code": "/dsl13",
+    "title": "Disconnect extra devices",
+    "category": "DSL & Router",
+    "text": "ممكن تفصل التوصيلات الإضافية من الخط بشكل مؤقت وتجرب الراوتر، لو متاح وآمن؟",
+    "favorite": false
+  },
+  {
+    "id": "/dsl14",
+    "code": "/dsl14",
+    "title": "Check LED after restart",
+    "category": "DSL & Router",
+    "text": "ممكن تتابع حالة لمبة DSL بعد التشغيل وتأكدلي إذا كانت ثبتت ولا لسه بتومض؟",
+    "favorite": false
+  },
+  {
+    "id": "/dsl15",
+    "code": "/dsl15",
+    "title": "Next diagnostic",
+    "category": "DSL & Router",
+    "text": "تمام يا فندم، كده عرفنا نتيجة الخطوة دي وهنحدد الخطوة اللي بعدها.",
+    "favorite": false
+  },
+  {
+    "id": "/dsl16",
+    "code": "/dsl16",
+    "title": "Wiring note",
+    "category": "DSL & Router",
+    "text": "الـ Splitter بيتوصل على الخط قبل توزيع الإشارة للراوتر والتليفون في التوصيل المعتاد.",
+    "favorite": false
+  },
+  {
+    "id": "/dsl17",
+    "code": "/dsl17",
+    "title": "Phone jack",
+    "category": "DSL & Router",
+    "text": "الوصلة المعتادة للتليفون الأرضي بتكون RJ11، وليست RJ45 الخاص بالشبكات.",
+    "favorite": false
+  },
+  {
+    "id": "/dsl18",
+    "code": "/dsl18",
+    "title": "ADSL speed",
+    "category": "DSL & Router",
+    "text": "الحد النظري الشائع للـ ADSL2+ هو حوالي 24 ميجابت/ثانية تنزيل، والسرعة الفعلية بتعتمد على جودة الخط.",
+    "favorite": false
+  },
+  {
+    "id": "/wifi01",
+    "code": "/wifi01",
+    "title": "Wi-Fi enabled",
+    "category": "Wi-Fi & Speed",
+    "text": "ممكن تتأكد إن خاصية Wi-Fi مفعلة على جهازك؟",
+    "favorite": false
+  },
+  {
+    "id": "/wifi02",
+    "code": "/wifi02",
+    "title": "Forget network",
+    "category": "Wi-Fi & Speed",
+    "text": "ممكن تعمل Forget للشبكة وتتصل مرة تانية بكلمة المرور الصحيحة؟",
+    "favorite": false
+  },
+  {
+    "id": "/wifi03",
+    "code": "/wifi03",
+    "title": "SSID absent",
+    "category": "Wi-Fi & Speed",
+    "text": "هل الشبكة بتظهر باسمها المعتاد ولا اختفت من القائمة؟",
+    "favorite": false
+  },
+  {
+    "id": "/wifi04",
+    "code": "/wifi04",
+    "title": "Coverage",
+    "category": "Wi-Fi & Speed",
+    "text": "ضعف الإشارة في غرفة معينة ولا في كل مكان داخل المنزل؟",
+    "favorite": false
+  },
+  {
+    "id": "/wifi05",
+    "code": "/wifi05",
+    "title": "Router placement",
+    "category": "Wi-Fi & Speed",
+    "text": "يفضل يكون الراوتر في مكان مفتوح بعيد عن العوائق والأجهزة اللي ممكن تسبب تداخل.",
+    "favorite": false
+  },
+  {
+    "id": "/wifi06",
+    "code": "/wifi06",
+    "title": "LAN speed test",
+    "category": "Wi-Fi & Speed",
+    "text": "ممكن تجرب قياس السرعة بكابل LAN لو متاح، عشان نفرق بين الخط وأداء Wi-Fi؟",
+    "favorite": false
+  },
+  {
+    "id": "/wifi07",
+    "code": "/wifi07",
+    "title": "Accurate test",
+    "category": "Wi-Fi & Speed",
+    "text": "أثناء قياس السرعة يفضل توقف التحميلات الكبيرة واستخدام الأجهزة الأخرى مؤقتًا.",
+    "favorite": false
+  },
+  {
+    "id": "/wifi08",
+    "code": "/wifi08",
+    "title": "Speed result",
+    "category": "Wi-Fi & Speed",
+    "text": "ممكن تبعت نتيجة اختبار السرعة وتوضحلي كان بكابل ولا Wi-Fi؟",
+    "favorite": false
+  },
+  {
+    "id": "/wifi09",
+    "code": "/wifi09",
+    "title": "One device test",
+    "category": "Wi-Fi & Speed",
+    "text": "هل البطء موجود حتى لما تستخدم جهاز واحد قريب من الراوتر؟",
+    "favorite": false
+  },
+  {
+    "id": "/wifi10",
+    "code": "/wifi10",
+    "title": "Connected without internet",
+    "category": "Wi-Fi & Speed",
+    "text": "المشكلة في الاتصال بالشبكة نفسها ولا الجهاز بيتصل بالـ Wi-Fi لكن الإنترنت مش شغال؟",
+    "favorite": false
+  },
+  {
+    "id": "/wifi11",
+    "code": "/wifi11",
+    "title": "Alternate website",
+    "category": "Wi-Fi & Speed",
+    "text": "ممكن تجرب تفتح موقع تاني عشان نحدد إذا المشكلة في موقع معين؟",
+    "favorite": false
+  },
+  {
+    "id": "/wifi12",
+    "code": "/wifi12",
+    "title": "One device issue",
+    "category": "Wi-Fi & Speed",
+    "text": "لو المشكلة على جهاز واحد بس هنراجع إعدادات الاتصال الخاصة بالجهاز ده الأول.",
+    "favorite": false
+  },
+  {
+    "id": "/t01",
+    "code": "/t01",
+    "title": "Unresolved issue",
+    "category": "Complaints",
+    "text": "بعتذر إن المشكلة لسه مستمرة، وهراجع حالة الشكوى وخطوات المتابعة المتاحة.",
+    "favorite": false
+  },
+  {
+    "id": "/t02",
+    "code": "/t02",
+    "title": "Previous ticket",
+    "category": "Complaints",
+    "text": "ممكن تزودني برقم الشكوى السابقة لو متاح عشان أراجع حالتها؟",
+    "favorite": false
+  },
+  {
+    "id": "/t03",
+    "code": "/t03",
+    "title": "Ticket status",
+    "category": "Complaints",
+    "text": "هراجع آخر تحديث مسجل على الشكوى وأوضح الحالة الحالية.",
+    "favorite": false
+  },
+  {
+    "id": "/t04",
+    "code": "/t04",
+    "title": "Escalation request",
+    "category": "Complaints",
+    "text": "مقدر إن حضرتك محتاج حل بسرعة، وهتحقق من إمكانية التصعيد وفق الإجراءات المتاحة.",
+    "favorite": false
+  },
+  {
+    "id": "/t05",
+    "code": "/t05",
+    "title": "Conditional escalation",
+    "category": "Complaints",
+    "text": "لو الحالة تستدعي تصعيد، هنتبع الإجراء المناسب حسب النظام.",
+    "favorite": false
+  },
+  {
+    "id": "/t06",
+    "code": "/t06",
+    "title": "Duplicate complaint",
+    "category": "Complaints",
+    "text": "هراجع إذا كان في بلاغ سابق لنفس المشكلة قبل تسجيل بلاغ جديد.",
+    "favorite": false
+  },
+  {
+    "id": "/t07",
+    "code": "/t07",
+    "title": "Recurring fault",
+    "category": "Complaints",
+    "text": "بعتذر عن تكرار المشكلة، وهنراجع البيانات عشان نحدد الخطوة المناسبة.",
+    "favorite": false
+  },
+  {
+    "id": "/t08",
+    "code": "/t08",
+    "title": "ETA not confirmed",
+    "category": "Complaints",
+    "text": "مدة المتابعة بتتحدد حسب نوع المشكلة والبلاغ، وهأكد المتاح بعد المراجعة.",
+    "favorite": false
+  },
+  {
+    "id": "/t09",
+    "code": "/t09",
+    "title": "Reference number",
+    "category": "Complaints",
+    "text": "لو في رقم مرجعي متاح للحالة، هوضحه لحضرتك بعد إتمام الإجراء.",
+    "favorite": false
+  },
+  {
+    "id": "/t10",
+    "code": "/t10",
+    "title": "Supervisor request",
+    "category": "Complaints",
+    "text": "متفهم طلب حضرتك، وهراجع القنوات المتاحة للتعامل مع الشكوى حسب الإجراءات المعتمدة.",
+    "favorite": false
+  },
+  {
+    "id": "/t11",
+    "code": "/t11",
+    "title": "No false closure",
+    "category": "Complaints",
+    "text": "مش هقدر أأكد إن المشكلة اتحلت قبل التحقق من النتيجة أو تحديث الحالة.",
+    "favorite": false
+  },
+  {
+    "id": "/t12",
+    "code": "/t12",
+    "title": "Dissatisfied customer",
+    "category": "Complaints",
+    "text": "بعتذر إن التجربة مش بالشكل اللي حضرتك متوقعه، ومقدر ملاحظاتك جدًا.",
+    "favorite": false
+  },
+  {
+    "id": "/b01",
+    "code": "/b01",
+    "title": "Renewal or balance",
+    "category": "Billing",
+    "text": "استفسار حضرتك بخصوص تجديد الباقة ولا الرصيد المتبقي؟",
+    "favorite": false
+  },
+  {
+    "id": "/b02",
+    "code": "/b02",
+    "title": "Renewal date",
+    "category": "Billing",
+    "text": "هراجع بيانات الاشتراك عشان أوضح تاريخ التجديد والتفاصيل المتاحة.",
+    "favorite": false
+  },
+  {
+    "id": "/b03",
+    "code": "/b03",
+    "title": "Usage",
+    "category": "Billing",
+    "text": "هراجع استهلاك الباقة المسجل على النظام وأوضح لحضرتك التفاصيل.",
+    "favorite": false
+  },
+  {
+    "id": "/b04",
+    "code": "/b04",
+    "title": "Invoice",
+    "category": "Billing",
+    "text": "حضرتك محتاج تفاصيل الفاتورة الحالية ولا في مبلغ معين بتستفسر عنه؟",
+    "favorite": false
+  },
+  {
+    "id": "/b05",
+    "code": "/b05",
+    "title": "Plan change",
+    "category": "Billing",
+    "text": "لو حضرتك حابب تغير الباقة نقدر نراجع الخيارات وشروط التغيير قبل التنفيذ.",
+    "favorite": false
+  },
+  {
+    "id": "/b06",
+    "code": "/b06",
+    "title": "Payment problem",
+    "category": "Billing",
+    "text": "ممكن توضح طريقة الدفع وتوقيت العملية، من غير مشاركة أي بيانات بنكية سرية؟",
+    "favorite": false
+  },
+  {
+    "id": "/b07",
+    "code": "/b07",
+    "title": "Check transaction",
+    "category": "Billing",
+    "text": "هراجع حالة عملية الدفع المتاحة على النظام وأوضح الخطوة المناسبة.",
+    "favorite": false
+  },
+  {
+    "id": "/b08",
+    "code": "/b08",
+    "title": "After renewal",
+    "category": "Billing",
+    "text": "هل المشكلة ظهرت بعد تجديد الباقة مباشرة ولا كانت موجودة قبل كده؟",
+    "favorite": false
+  },
+  {
+    "id": "/b09",
+    "code": "/b09",
+    "title": "Extra fees",
+    "category": "Billing",
+    "text": "هراجع إذا كان في رسوم إضافية مسجلة وأوضح سببها حسب التفاصيل الظاهرة.",
+    "favorite": false
+  },
+  {
+    "id": "/b10",
+    "code": "/b10",
+    "title": "Before plan change",
+    "category": "Billing",
+    "text": "قبل أي تغيير على الباقة هوضح التكلفة والشروط المتاحة ونأكد الطلب سوا.",
+    "favorite": false
+  },
+  {
+    "id": "/nr01",
+    "code": "/nr01",
+    "title": "Are you there",
+    "category": "No Response",
+    "text": "حضرتك لسه معايا يا فندم؟",
+    "favorite": false
+  },
+  {
+    "id": "/nr02",
+    "code": "/nr02",
+    "title": "Follow up",
+    "category": "No Response",
+    "text": "هل حضرتك موجود معايا عشان نقدر نكمل الخطوات؟",
+    "favorite": false
+  },
+  {
+    "id": "/nr03",
+    "code": "/nr03",
+    "title": "Ready when you are",
+    "category": "No Response",
+    "text": "أنا موجود مع حضرتك، ممكن تبلغني لما تكون جاهز نكمل؟",
+    "favorite": false
+  },
+  {
+    "id": "/nr04",
+    "code": "/nr04",
+    "title": "Check attempted step",
+    "category": "No Response",
+    "text": "ممكن تأكدلي إذا كانت الخطوة اللي طلبتها تمت ولا واجهتك صعوبة؟",
+    "favorite": false
+  },
+  {
+    "id": "/nr05",
+    "code": "/nr05",
+    "title": "Time to test",
+    "category": "No Response",
+    "text": "لو محتاج وقت لتجربة الخطوة، مفيش مشكلة، بس ياريت تبلغني بالنتيجة.",
+    "favorite": false
+  },
+  {
+    "id": "/nr06",
+    "code": "/nr06",
+    "title": "Before inactive close",
+    "category": "No Response",
+    "text": "حاولت أتأكد من وجود حضرتك عشان نكمل المساعدة. لو المحادثة اتقفلت تقدر تتواصل معانا مرة تانية.",
+    "favorite": false
+  },
+  {
+    "id": "/c01",
+    "code": "/c01",
+    "title": "Anything else",
+    "category": "Closing",
+    "text": "في أي استفسار تاني أقدر أساعد حضرتك فيه يا فندم؟",
+    "favorite": true
+  },
+  {
+    "id": "/c02",
+    "code": "/c02",
+    "title": "Final check",
+    "category": "Closing",
+    "text": "هل في أي حاجة تانية تحب تستفسر عنها قبل ما ننهي المحادثة؟",
+    "favorite": false
+  },
+  {
+    "id": "/c03",
+    "code": "/c03",
+    "title": "Short close",
+    "category": "Closing",
+    "text": "شكرًا لتواصلك مع WE، اتشرفت بحضرتك وأتمنى ليك يوم سعيد.",
+    "favorite": false
+  },
+  {
+    "id": "/c04",
+    "code": "/c04",
+    "title": "Friendly close",
+    "category": "Closing",
+    "text": "بشكرك على وقتك وتعاونك معايا، وتشرفت بخدمة حضرتك.",
+    "favorite": false
+  },
+  {
+    "id": "/c05",
+    "code": "/c05",
+    "title": "Resolved close",
+    "category": "Closing",
+    "text": "سعيد إننا قدرنا نساعد حضرتك في حل المشكلة، وشكرًا لتواصلك معانا.",
+    "favorite": false
+  },
+  {
+    "id": "/c06",
+    "code": "/c06",
+    "title": "Complaint close",
+    "category": "Closing",
+    "text": "بنعتذر مرة تانية عن أي إزعاج، وبشكر حضرتك على صبرك وتفهمك.",
+    "favorite": false
+  },
+  {
+    "id": "/c07",
+    "code": "/c07",
+    "title": "After praise",
+    "category": "Closing",
+    "text": "شكرًا لتقدير حضرتك، ده من ذوقك، وسعدت جدًا بالتعامل معاك.",
+    "favorite": false
+  },
+  {
+    "id": "/c08",
+    "code": "/c08",
+    "title": "After thanks",
+    "category": "Closing",
+    "text": "العفو يا فندم، ده واجبنا، وتشرفت بمساعدة حضرتك.",
+    "favorite": false
+  },
+  {
+    "id": "/c09",
+    "code": "/c09",
+    "title": "Info provided",
+    "category": "Closing",
+    "text": "أتمنى أكون قدرت أوضح كل التفاصيل المطلوبة، وشكرًا لتواصلك مع WE.",
+    "favorite": false
+  },
+  {
+    "id": "/c10",
+    "code": "/c10",
+    "title": "Full close",
+    "category": "Closing",
+    "text": "بشكرك جدًا على حسن تعاونك وصبرك، وإن شاء الله باقي يومك سعيد.",
+    "favorite": false
+  }
+]
