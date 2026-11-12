@@ -55,6 +55,17 @@ describe('reply storage and imports', () => {
     expect(loadWorkspace('Mona', seed).customReplies).toHaveLength(0);
   });
 
+  it('loads previous workspace backups with safe defaults for new handling fields', () => {
+    const data = useMemoryStorage();
+    const oldShape = { version: 1, username: 'Sara', customReplies: [{ ...reply, custom: true }], categories: [], favorites: ['1'], recent: [], publicOverrides: {}, handlingNotes: 'keep me', theme: 'dark' };
+    data.set('we-digital-support.workspace.v1:sara', JSON.stringify(oldShape));
+    const loaded = loadWorkspace('Sara', []);
+    expect(loaded.customReplies[0].code).toBe('/test01');
+    expect(loaded.handlingNotes).toBe('keep me');
+    expect(loaded.workflow.service).toBe('FV Installation');
+    expect(loaded.pinned).toEqual([]);
+  });
+
   it('migrates old browser replies into personal data without changing shared seeds', () => {
     useMemoryStorage();
     const shared = { id: 'shared', code: '/shared01', title: 'Shared title', category: 'Greetings', text: 'Shared text', favorite: false };

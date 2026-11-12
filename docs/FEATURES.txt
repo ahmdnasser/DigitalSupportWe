@@ -2,28 +2,43 @@ WE DIGITAL SUPPORT — FEATURE GUIDE
 ==================================
 
 Shared reply library
-- 111 bundled Arabic templates in 10 default categories.
-- Shared replies are immutable in the client app: no delete control and edits are saved as per-username overlays.
-- Search by shortcut, title, category, Arabic text, or English text; category filtering and progressive rendering.
-- Smart placeholders support {number}, {issue}, {customer}, {ticket}, {duration}, and other variable names.
-- One-click copy, success-only confirmation, failure fallback, and per-workspace recent-copy list.
+- Preserves the original 111 replies and adds 81 distinct Egyptian Arabic replies (192 total) across 15 categories.
+- New journeys cover FV installation, DSL, FTTH/ONT, billing, customer objections, hold/progress updates, no-response, closing, and handover.
+- Shared replies cannot be deleted or globally edited; each username can favorite, pin, and customize a private overlay.
+- Search includes Arabic and English text, custom keywords, category, title, and slash shortcut. Type / to focus search.
+- One-click personalized copy, live preview, success/failure feedback, and recent replies.
 
-Username workspaces
-- Enter a username to open its workspace; usernames are case-insensitive for local storage keys.
-- Each username has separate custom replies, categories, favorites, theme, handling notes, recent items, and personal versions of shared replies.
-- Users can add/edit/delete their own replies, but cannot delete the shared 111 replies.
-- Existing legacy QuickReply data migrates once into the first username workspace in this browser.
-- JSON backup/import covers that workspace only. Imports are validated and cannot replace shared data. TXT export downloads readable replies.
+Customer details and composer
+- Optional current-chat fields: customer name, mobile, landline, ticket/reference, appointment, and confirmed estimate.
+- Text inputs preserve leading zeroes. Customer details stay in page memory only and never enter localStorage or a backup.
+- `{customer}`, `{number}`, `{phone}`, `{landline}`, `{ticket}`, `{reference}`, `{appointment}`, `{estimate}`, `{duration}`, `{issue}`, and custom placeholders are supported in shared and personal replies.
+- Missing optional values are omitted. Preview and rendered reply text update as fields change.
+- “Clear customer details” clears customer context, preview selection, composer, and active reminder for the next chat.
+- Combined composer can collect multiple replies, edit wording, undo, clear, and copy. It never sends messages.
 
-Storage and privacy limits
-- Active username: we-digital-support.active-user.v1.
-- Per-user profiles: we-digital-support.workspace.v1:<encoded normalized username>.
-- Data is browser-local localStorage; there is no backend, authentication, sync, or recovery service.
-- Username-only entry does not prove identity. Anyone on the same browser can enter an existing username and access its local profile. The same username on another device has a separate profile.
-- Do not save customer data, passwords, one-time codes, or sensitive details.
+Handling workspace
+- Select service, issue, conversation stage, and customer mood.
+- Service-specific troubleshooting checklists for FV installation, DSL, FTTH, billing, and customer care.
+- Check off completed steps; suggestions prioritize replies in the active service/issue.
+- Session notes are username workspace data; do not place credentials, payment data, or unnecessary customer identifiers in notes.
+- Configurable hold and no-response reminders run only in the current browser page. They show a reminder and never send a message.
+- Copyable handover summary includes workflow selections, completed steps, notes, and optional reference/appointment details.
 
-UI
-- We Digital Support name, purple independent theme, responsive layout, RTL Arabic responses, keyboard shortcuts, and light/dark mode.
-- Keyboard: Ctrl/⌘ + K searches, Ctrl/⌘ + N adds a personal reply, Esc closes dialogs.
-- Hero agent art is stable per tab session; illustration assets are optimized WebP and respect reduced-motion preferences.
-- No company logos or claims of official affiliation.
+Personal workspace controls
+- Each username has private replies, categories, favorites, pins, recent items, overrides, workflow, and preferences.
+- Create, edit, duplicate, categorize, and soft-delete personal replies. Recently deleted replies can be restored (last 50 retained).
+- Custom replies accept comma-separated Arabic and English search keywords.
+- JSON import/export validates personal data and preserves previous backup compatibility. Bundled shared content cannot be overwritten by import.
+- TXT export includes the full reply library.
+
+Keyboard and layout
+- Ctrl/⌘ + K focuses search; / focuses search outside text fields.
+- Ctrl/⌘ + N opens the personal reply editor; Alt + Arrow Up/Down moves through reply copy buttons; Esc closes dialogs.
+- RTL Arabic with readable mixed English/number strings, responsive mobile layout, light/dark mode, visible focus, and reduced-motion support.
+
+Storage and privacy
+- Storage uses `we-digital-support.workspace.v1:<encoded normalized username>` in browser localStorage.
+- User-entered customer fields are session-only in page memory and cleared explicitly or when switching usernames.
+- Username-only entry is not authentication. Profiles do not sync across devices and anyone on the same browser can enter an existing username.
+- Existing browser data migrates into the first username workspace. Shared seed replies remain intact.
+- The application is independent and not affiliated with WE. Template text is not a statement of WE policy; verify applicable procedures.

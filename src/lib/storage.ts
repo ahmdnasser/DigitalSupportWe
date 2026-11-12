@@ -2,7 +2,7 @@ import type { Reply, Category } from '../types';
 
 const LEGACY_REPLIES_KEY = 'quickreply.replies.v1';
 const LEGACY_CATEGORIES_KEY = 'quickreply.categories.v1';
-const DEFAULT_CATEGORIES: Category[] = ['Greetings','Hold & Follow-up','Empathy','Diagnosis','DSL & Router','Wi-Fi & Speed','Complaints','Billing','No Response','Closing'];
+const DEFAULT_CATEGORIES: Category[] = ['Greetings','Hold & Follow-up','Empathy','Diagnosis','DSL & Router','Wi-Fi & Speed','Complaints','Billing','No Response','Closing','Customer Care','FV Installation','DSL Support','FTTH Support','Billing & Plans'];
 const ACTIVE_USER_KEY = 'we-digital-support.active-user.v1';
 const MIGRATED_KEY = 'we-digital-support.legacy-migrated.v1';
 const WORKSPACE_PREFIX = 'we-digital-support.workspace.v1:';
@@ -17,17 +17,30 @@ export interface WorkspaceData {
   publicOverrides: Record<string, ReplyOverride>;
   handlingNotes: string;
   theme: 'light' | 'dark';
+  pinned: string[];
+  deletedReplies: Reply[];
+  workflow: { service: string; issue: string; stage: string; mood: string; completedSteps: string[]; notes: string; holdMinutes: number; noResponseMinutes: number };
 }
+const emptyWorkflow = () => ({ service: 'FV Installation', issue: '', stage: 'Clarifying', mood: 'Neutral', completedSteps: [] as string[], notes: '', holdMinutes: 2, noResponseMinutes: 5 });
 
 function validReply(value: unknown): value is Reply {
   if (!value || typeof value !== 'object') return false;
   const r = value as Record<string, unknown>;
-  return typeof r.id === 'string' && !!r.id.trim() && typeof r.code === 'string' && !!r.code.trim()
+  return (!('keywords' in r) || (Array.isArray(r.keywords) && r.keywords.length <= 50 && r.keywords.every(k => typeof k === 'string' && k.length <= 100)))
+    && typeof r.id === 'string' && !!r.id.trim() && typeof r.code === 'string' && !!r.code.trim()
     && typeof r.title === 'string' && !!r.title.trim() && typeof r.text === 'string' && !!r.text.trim()
     && typeof r.favorite === 'boolean' && typeof r.category === 'string' && !!r.category.trim() && r.category.trim().length <= 60;
 }
 function validCategories(value: unknown): value is string[] {
   return Array.isArray(value) && value.every(x => typeof x === 'string' && !!x.trim() && x.trim().length <= 60);
+}
+function validWorkflow(value: unknown): value is WorkspaceData['workflow'] {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.service === 'string' && item.service.length <= 60 && typeof item.issue === 'string' && item.issue.length <= 300 && typeof item.stage === 'string' && item.stage.length <= 60
+    && typeof item.mood === 'string' && item.mood.length <= 60 && typeof item.notes === 'string' && item.notes.length <= 2000
+    && typeof item.holdMinutes === 'number' && item.holdMinutes >= 1 && item.holdMinutes <= 120 && typeof item.noResponseMinutes === 'number' && item.noResponseMinutes >= 1 && item.noResponseMinutes <= 120
+    && Array.isArray(item.completedSteps) && item.completedSteps.length <= 100 && item.completedSteps.every(step => typeof step === 'string' && step.length <= 200);
 }
 
 // Legacy helpers remain available for old backup files and migration tests.
@@ -63,7 +76,7 @@ export function setActiveUsername(username: string) {
   try { if (username) localStorage.setItem(ACTIVE_USER_KEY, username); else localStorage.removeItem(ACTIVE_USER_KEY); } catch { /* storage may be disabled */ }
 }
 export function emptyWorkspace(username: string): WorkspaceData {
-  return { username, customReplies: [], categories: [], favorites: [], recent: [], publicOverrides: {}, handlingNotes: '', theme: 'light' };
+  return { username, customReplies: [], categories: [], favorites: [], recent: [], publicOverrides: {}, handlingNotes: '', theme: 'light', pinned: [], deletedReplies: [], workflow: emptyWorkflow() };
 }
 function workspaceKey(username: string) { return WORKSPACE_PREFIX + encodeURIComponent(normalizeUsername(username)); }
 
@@ -75,7 +88,10 @@ function validWorkspace(value: unknown, username: string, seed: Reply[]): value 
     || !Array.isArray(w.favorites) || !w.favorites.every(x => typeof x === 'string')
     || !Array.isArray(w.recent) || !w.recent.every(x => typeof x === 'string')
     || typeof w.handlingNotes !== 'string' || w.handlingNotes.length > 4000
-    || (w.theme !== 'light' && w.theme !== 'dark') || !w.publicOverrides || typeof w.publicOverrides !== 'object' || Array.isArray(w.publicOverrides)) return false;
+    || (w.theme !== 'light' && w.theme !== 'dark') || !w.publicOverrides || typeof w.publicOverrides !== 'object' || Array.isArray(w.publicOverrides)
+    || (w.pinned !== undefined && (!Array.isArray(w.pinned) || !w.pinned.every(x => typeof x === 'string')))
+    || (w.deletedReplies !== undefined && (!Array.isArray(w.deletedReplies) || !w.deletedReplies.every(validReply)))
+    || (w.workflow !== undefined && !validWorkflow(w.workflow))) return false;
   const ids = new Set<string>();
   const codes = new Set(seed.map(r => r.code.toLocaleLowerCase()));
   const seedIds = new Set(seed.map(r => r.id));
@@ -125,7 +141,7 @@ export function loadWorkspace(username: string, seed: Reply[]): WorkspaceData {
       const parsed: unknown = JSON.parse(raw);
       if (validWorkspace(parsed, username, seed)) {
         const w = parsed as WorkspaceData;
-        return { ...w, username, customReplies: w.customReplies.map(r => ({ ...r, custom: true })), favorites: [...new Set(w.favorites)], recent: w.recent.slice(0, 5) };
+        return { ...emptyWorkspace(username), ...w, workflow: { ...emptyWorkflow(), ...w.workflow, completedSteps: [...(w.workflow?.completedSteps || [])] }, pinned: [...(w.pinned || [])], deletedReplies: [...(w.deletedReplies || [])], username, customReplies: w.customReplies.map(r => ({ ...r, custom: true })), favorites: [...new Set(w.favorites)], recent: w.recent.slice(0, 5) };
       }
     }
     if (localStorage.getItem(MIGRATED_KEY) !== '1') return migrateLegacy(username, seed);
@@ -156,7 +172,8 @@ export function parseWorkspaceImport(text: string, seed: Reply[], username: stri
     }
   } else {
     if (!validWorkspace(parsed, username, seed)) throw new Error('This backup is invalid or belongs to a different username.');
-    workspace = { ...(parsed as WorkspaceData), username };
+    const imported = parsed as WorkspaceData;
+    workspace = { ...emptyWorkspace(username), ...imported, workflow: { ...emptyWorkflow(), ...imported.workflow, completedSteps: [...(imported.workflow?.completedSteps || [])] }, pinned: [...(imported.pinned || [])], deletedReplies: [...(imported.deletedReplies || [])], username };
   }
   const reserved = new Set(seed.map(r => r.code.toLocaleLowerCase()));
   const ids = new Set<string>(); const codes = new Set<string>();

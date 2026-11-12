@@ -5,12 +5,14 @@ Purpose
 Maintain an independent React + TypeScript + Vite support dashboard named We Digital Support. The interface is purple-inspired and must not imply WE endorsement or use unauthorized company marks.
 
 Implemented scope
-- Preserve the existing 111 shared seed responses and 10 original categories; keep shared replies protected from deletion and global editing.
-- Give every username separate personal replies, categories, favorites, recent items, theme, handling preferences, and private overrides of shared replies.
+- Preserve the original 111 shared seed responses and 10 categories, with 81 distinct support-journey additions (192 shared responses across 15 categories); keep shared replies protected from deletion and global editing.
+- Give every username separate personal replies, categories, favorites, pins, recent items, recoverable deletions, theme, handling state/notes, and private overrides of shared replies.
 - Disclose that username-only profiles are local to the current browser and are not verified accounts.
 - Search/filter, favorites, counts, copy feedback, and recent copies.
 - Create, edit, confirm deletion, and customize response categories.
-- Personalize brace variables before copying.
+- Personalize brace variables in shared and personal replies from temporary current-chat fields; omit blank optional values and preserve phone strings such as leading zeroes.
+- Provide combined edit-before-copy composer controls, searchable shortcuts, per-user pinned replies, and restorable soft deletions.
+- Provide service/issue/stage/mood handling selectors, answer branches, service-specific checklists, session notes, configurable reminders, and a copyable handover summary. Reminders never send messages.
 - Persist locally with malformed-storage fallback; validate JSON imports; export JSON and TXT; confirm import replacement and default restoration.
 - Responsive UI, RTL Arabic reply text, keyboard shortcuts, and light/dark themes.
 - Optimized supplied illustrations, session-stable random hero art, reduced-motion support, and responsive layout checks at mobile/tablet/desktop widths.
