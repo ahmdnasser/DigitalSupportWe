@@ -8,7 +8,7 @@ GitHub source: https://github.com/ahmdnasser/DigitalSupportWe (main)
 
 Verified deployment
 - Production status: Ready; the production HTML and the new application bundle returned HTTP 200 after deployment.
-- Feature source commit: d6a6d36b7913bda2f775b1ba35ad85e482cad4c5
+- Feature source commit: f400a087b86a77a56d95155ea2d9bd24debcf0b1
 - Install command: npm install
 - Build command: npm run build
 - Output directory: dist
@@ -29,7 +29,7 @@ Performance (previous interface baseline; current feature expansion not Lighthou
 - After: mobile 98, desktop 100. Mobile FCP 1.4 s, LCP 2.2 s, CLS 0, TBT 30 ms; desktop FCP 0.3 s, LCP 0.5 s, CLS 0, TBT 0 ms.
 - Measured against the production build in local Vite preview with Lighthouse 13.6.0 and Chrome on the same machine. Lighthouse mobile emulation/throttling was used for mobile; `--preset=desktop` was used for desktop. These are lab measurements, not field metrics. No field INP data is available.
 - The previous version's measured mobile LCP was under the 2.5 s target and CLS was 0. The new feature-rich build is larger, and its Lighthouse performance has not yet been measured; do not treat the previous LCP/CLS as current.
-- Current production build assets (Vite local build): JS 335.54 kB / 100.09 kB gzip; CSS 24.19 kB / 5.89 kB gzip. This is transfer-size data, not a Lighthouse or field metric.
+- Current production build assets (Vite local build): JS 335.42 kB / 100.08 kB gzip; CSS 24.19 kB / 5.89 kB gzip. This is transfer-size data, not a Lighthouse or field metric.
 
 Data and workspace model
 The application is static and has no server-side storage. The original 111 replies are preserved and 81 additional Egyptian Arabic templates extend the library to 192 shared replies across 15 categories. Shared replies cannot be deleted or globally edited from the UI; a user may save a private override. Custom replies, custom categories, favorites, pins, recoverable deleted replies, workflow settings, session notes, theme, recent-copy history, and handling preferences are stored in localStorage under a normalized username key. Optional current-chat details remain only in page memory and are excluded from workspace backups. Reminder timers only alert in the open page and never send messages. Hero illustration choice is stored in sessionStorage for the current tab.
