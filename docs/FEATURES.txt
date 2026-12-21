@@ -5,7 +5,7 @@ Shared reply library
 - Preserves the original 111 replies and adds 81 distinct Egyptian Arabic replies (192 total) across 15 categories.
 - New journeys cover FV installation, DSL, FTTH/ONT, billing, customer objections, hold/progress updates, no-response, closing, and handover.
 - Shared replies cannot be deleted or globally edited; each username can favorite, pin, and customize a private overlay.
-- Search includes Arabic and English text, custom keywords, category, title, and slash shortcut. Type / to focus search.
+- Search includes Arabic and English text, custom keywords, category, title, and slash shortcut. Type / to focus search. All words must match in any order; exact code/title matches rank first; Arabic letter variants (أ/ا، ى/ي، ة/ه) and diacritics are normalized.
 - One-click personalized copy, live preview, success/failure feedback, and recent replies.
 
 Customer details and composer
@@ -13,8 +13,8 @@ Customer details and composer
 - Text inputs preserve leading zeroes. Customer details stay in page memory only and never enter localStorage or a backup.
 - `{customer}`, `{number}`, `{phone}`, `{landline}`, `{ticket}`, `{reference}`, `{appointment}`, `{estimate}`, `{duration}`, `{issue}`, and custom placeholders are supported in shared and personal replies.
 - Missing optional values are omitted. Preview and rendered reply text update as fields change.
-- “Clear customer details” clears customer context, preview selection, composer, and active reminder for the next chat.
-- Combined composer can collect multiple replies, edit wording, undo, clear, and copy. It never sends messages.
+- “Clear customer details” clears the customer fields. “New chat” clears the fields, the composer (Undo restores it), and any active reminder for the next chat.
+- Combined composer collects replies as separate parts that can be edited, reordered, removed, undone, cleared, and copied together (Ctrl/⌘ + Enter). Adding a reply never overwrites existing text. It never sends messages.
 
 Handling workspace
 - Select service, issue, conversation stage, and customer mood.
@@ -33,7 +33,9 @@ Personal workspace controls
 
 Keyboard and layout
 - Ctrl/⌘ + K focuses search; / focuses search outside text fields.
-- Ctrl/⌘ + N opens the personal reply editor; Alt + Arrow Up/Down moves through reply copy buttons; Esc closes dialogs.
+- In search: Arrow Up/Down choose a result, Enter copies it, Shift + Enter adds it to the composer, Esc clears the query.
+- Ctrl/⌘ + N opens the personal reply editor; Alt + Arrow Up/Down moves through reply cards; Left/Right move between a card's buttons; Esc closes any dialog.
+- Desktop layout: library + sticky side panel (composer, customer details, handling workspace). Below ~1150px the panel is a slide-over.
 - RTL Arabic with readable mixed English/number strings, responsive mobile layout, light/dark mode, visible focus, and reduced-motion support.
 
 Storage and privacy
