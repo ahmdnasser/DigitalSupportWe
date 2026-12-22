@@ -1,32 +1,30 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, MessageSquareText, Star, Copy, Plus, Download, Upload, Pencil, Trash2, X, Menu, LayoutGrid, ShieldCheck, Keyboard, RotateCcw, FileText, Moon, Sun, UserRound, Settings2, LockKeyhole, RotateCcw as ResetIcon, Pin, Undo2, ClipboardList, Clock3, ListChecks, CopyPlus } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { Search, MessageSquareText, Star, Plus, Download, Upload, Trash2, X, Menu, LayoutGrid, ShieldCheck, Keyboard, FileText, Moon, Sun, UserRound, Pin, History, PanelRightOpen, RotateCcw, FolderPlus, TriangleAlert, Bell, Eraser } from 'lucide-react';
 import seed from './data/replies.json';
 import { expandedReplies } from './data/expandedReplies';
-import type { Reply, ReplyDraft, Category } from './types';
-import { activeUsername, loadWorkspace, normalizeUsername, parseWorkspaceImport, saveWorkspace, setActiveUsername, validateUsername, type WorkspaceData } from './lib/storage';
-import { fillVariables, downloadText, makeId } from './lib/helpers';
+import type { Reply, ReplyDraft, ViewReply } from './types';
+import { downloadText, fillVariables, makeId } from './lib/helpers';
+import { activeUsername, loadWorkspace, normalizeUsername, parseWorkspaceImport, saveWorkspace, setActiveUsername, type WorkspaceData } from './lib/storage';
+import { DEFAULT_CATEGORIES, categoryLine } from './lib/categories';
+import { buildIndex, rankEntries } from './lib/search';
+import { addBlank, addPart, clearComposer, composeMessage, emptyComposer, movePart, removePart, setPartText, undoComposer, type ComposerState } from './lib/composer';
+import { handoverSummary, suggestReplies, templateValues, type Workflow } from './lib/workflow';
+import { useMediaQuery, usePersistentState } from './lib/hooks';
+import { Login } from './components/Login';
+import { Modal } from './components/Modal';
+import { ReplyForm } from './components/ReplyForm';
+import { ReplyCard, type CardActions } from './components/ReplyCard';
+import { Composer } from './components/Composer';
+import { HandlingPanel, PANEL_DEFAULTS } from './components/SidePanel';
 
-const defaults = [...seed as Reply[], ...expandedReplies];
-const categories: Category[] = ['Greetings','Hold & Follow-up','Empathy','Diagnosis','DSL & Router','Wi-Fi & Speed','Complaints','Billing','No Response','Closing','Customer Care','FV Installation','DSL Support','FTTH Support','Billing & Plans'];
-const categoryNames: Record<string,string> = {'Greetings':'الترحيب','Hold & Follow-up':'الانتظار والمتابعة','Empathy':'الاعتذار والتفهم','Diagnosis':'تشخيص المشكلة','DSL & Router':'DSL والراوتر','Wi-Fi & Speed':'Wi-Fi والسرعة','Complaints':'الشكاوى والتصعيد','Billing':'الباقات والفواتير','No Response':'عدم رد العميل','Closing':'إنهاء المحادثة'};
-const emptyDraft: ReplyDraft = { code: '', title: '', category: 'Greetings', text: '' };
-const HERO_ART = ['/assets/illustrations/agent-male.webp','/assets/illustrations/agent-female.webp'];
-const customerFields = [['customer','Customer name'],['phone','Mobile phone'],['landline','Landline'],['ticket','Ticket / reference'],['appointment','Appointment'],['estimate','Confirmed estimate']] as const;
-const checklists: Record<string,string[]> = {
-  'FV Installation':['Confirm service address and contact number','Check availability through an approved channel','Confirm the recorded visit status','Clarify what part of installation is incomplete','Read back only a confirmed appointment or estimate'],
-  'DSL Support':['Ask DSL/ADSL light state','Test at the main socket with a short cable','Temporarily bypass splitter and extensions','Compare one device over Ethernet and Wi‑Fi','Record error text and when the drop occurs'],
-  'FTTH Support':['Ask ONT Power, PON, and LOS states','Check for visible cable damage without unplugging fiber','Separate ONT/line symptoms from router/Wi‑Fi symptoms','Test one device over Ethernet if available','Record outage start time and affected devices'],
-  'Billing & Plans':['Confirm the service and billing period','Collect only a payment reference, never card credentials','Compare the displayed charge with the bill item','Explain options before any package change or cancellation','Confirm consent before proceeding'],
-  'Customer Care':['Let the customer finish and restate the main concern','Acknowledge the impact without promising an outcome','Separate confirmed facts from pending checks','Offer the available next step or escalation route','Confirm whether the concern is resolved']
-};
-const answerBranches: Record<string,string[]> = {
-  'FV Installation':['التغطية متاحة','العنوان غير ظاهر','الفني حضر','الفني لم يحضر'],
-  'DSL Support':['DSL ثابتة','DSL بتومض','DSL مطفية','السرعة بطيئة على Wi-Fi فقط'],
-  'FTTH Support':['PON ثابتة وLOS مطفية','LOS حمراء','Power مطفية','البطء على Wi-Fi فقط'],
-  'Billing & Plans':['الدفع ظاهر','الدفع غير ظاهر','مبلغ غير متوقع','طلب تغيير أو إلغاء'],
-  'Customer Care':['قبل خطوات التشخيص','رفض الخطوات','طلب مشرف','الشكوى لم تُحل']
-};
-
+const defaults: Reply[] = [...(seed as Reply[]), ...expandedReplies];
+const ALL = 'All Responses';
+const PAGE = 24;
+type Update = (change: Partial<WorkspaceData> | ((cur: WorkspaceData) => WorkspaceData)) => void;
+type Toast = { text: string; kind: 'ok' | 'error'; id: number };
+const asset = (name: string) => `/assets/illustrations/${name}.webp`;
+// Same hero-art rotation as before: alternate between the two agents, never repeating the previous visit's pick.
+const HERO_ART = [asset('agent-male'), asset('agent-female')];
 function chooseHeroArt() {
   try {
     const key = 'quickreply.heroArt.v1'; const saved = sessionStorage.getItem(key);
@@ -37,122 +35,342 @@ function chooseHeroArt() {
     sessionStorage.setItem(key, selected); localStorage.setItem('quickreply.lastHeroArt.v1', selected); return selected;
   } catch { return HERO_ART[0]; }
 }
-function ClipboardNotice({ message }: { message: string }) { return message ? <div className="toast" role="status">{message}</div> : null; }
-
-function ReplyForm({ initial, onSave, onClose, replies, availableCategories, isPublic }: { initial: ReplyDraft; onSave: (d: ReplyDraft) => void; onClose: () => void; replies: Reply[]; availableCategories: Category[]; isPublic: boolean }) {
-  const [draft, setDraft] = useState({ ...initial, keywordsText: (initial.keywords || []).join(', ') }); const [error, setError] = useState('');
-  return <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}><section className="modal" role="dialog" aria-modal="true" aria-label="Reply editor">
-    <div className="modal-heading"><div><h2>{isPublic ? 'Customize shared response' : initial.code ? 'Edit your response' : 'Add your response'}</h2><p className="hint">{isPublic ? 'Your changes are private to this username. The shared reply stays unchanged.' : 'This reply belongs to your workspace.'}</p></div><button className="icon-button" aria-label="Close" onClick={onClose}><X size={20}/></button></div>
-    <form onSubmit={e => { e.preventDefault(); const code = draft.code.trim(); if (!/^\/[a-zA-Z0-9_-]{2,24}$/.test(code)) { setError('Code must start with / and use 2–24 letters, digits, _ or -.'); return; } if (replies.some(r => r.code.toLowerCase() === code.toLowerCase() && r.code !== initial.code)) { setError('This shortcut code already exists.'); return; } if (!draft.text.trim() || !draft.title.trim()) { setError('Title and reply cannot be empty.'); return; } onSave({ code, category: draft.category, title: draft.title.trim(), text: draft.text.trim(), keywords: draft.keywordsText.split(/[,،]/).map(k => k.trim()).filter(Boolean) }); }}>
-      <div className="form-grid"><label>Shortcut code<input dir="ltr" value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value })} placeholder="/new01" required disabled={isPublic}/></label><label>Category<select value={draft.category} onChange={e => setDraft({ ...draft, category: e.target.value })}>{availableCategories.map(c => <option key={c} value={c}>{c}</option>)}</select></label></div>
-      <label>Title<input value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="Example: New connection" required/></label>
-      <label>Search keywords · كلمات للبحث<input value={draft.keywordsText} onChange={e => setDraft({ ...draft, keywordsText: e.target.value })} placeholder="تركيب، متابعة، installation"/></label>
-      <label>Response text<textarea dir="rtl" rows={6} value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })} placeholder="اكتب الرد هنا... واستخدم {number} للمتغيرات" required/></label>
-      <div className="hint">Tip: Use {'{number}'}, {'{issue}'} or custom {'{variable}'} placeholders.</div>{error && <p className="error" role="alert">{error}</p>}
-      <div className="modal-actions"><button type="button" className="btn secondary" onClick={onClose}>Cancel</button><button className="btn primary" type="submit">{isPublic ? 'Save my version' : 'Save response'}</button></div>
-    </form>
-  </section></div>;
-}
-
-function Login({ onEnter }: { onEnter: (name: string) => void }) {
-  const [name, setName] = useState(''); const [error, setError] = useState('');
-  return <main className="login-screen"><form className="login-card" onSubmit={e => { e.preventDefault(); try { onEnter(validateUsername(name)); } catch (err) { setError(err instanceof Error ? err.message : 'Enter a username.'); } }}>
-    <div className="brand-icon login-icon"><MessageSquareText size={25}/></div><p className="hero-kicker">PERSONAL SUPPORT WORKSPACE</p><h1>We Digital Support</h1><p>Enter a username to open your own replies, categories, favorites, and handling preferences.</p>
-    <label htmlFor="workspace-username">Username</label><input id="workspace-username" autoComplete="username" autoFocus maxLength={32} value={name} onChange={e => setName(e.target.value)} placeholder="Your name"/>
-    {error && <p className="error" role="alert">{error}</p>}<button className="btn primary" type="submit">Open my workspace</button>
-    <div className="login-notice"><LockKeyhole size={17}/><span>Username-only profiles are saved in this browser. A username is not a password: anyone using this browser can open that name. Workspaces do not sync across devices.</span></div>
-  </form></main>;
-}
 
 export default function App() {
-  const [username, setUsername] = useState(() => { const active = activeUsername(); try { return active ? validateUsername(active) : ''; } catch { return ''; } });
-  const [workspace, setWorkspace] = useState<WorkspaceData | null>(() => { const active = activeUsername(); try { return active ? loadWorkspace(validateUsername(active), defaults) : null; } catch { return null; } });
-  const [visibleCount, setVisibleCount] = useState(24); const [heroArt] = useState(chooseHeroArt);
-  const [search, setSearch] = useState(''); const [selected, setSelected] = useState('All Responses'); const [onlyFavorites, setOnlyFavorites] = useState(false); const [onlyPinned, setOnlyPinned] = useState(false);
-  const [editing, setEditing] = useState<Reply | null | undefined>(undefined); const [editingPublic, setEditingPublic] = useState(false);
-  const [toast, setToast] = useState(''); const [customer, setCustomer] = useState<Record<string,string>>({}); const [previewId, setPreviewId] = useState('');
-  const [composer, setComposer] = useState(''); const [composerUndo, setComposerUndo] = useState(''); const [showTrash, setShowTrash] = useState(false); const [timer, setTimer] = useState<{ kind: string; endsAt: number } | null>(null); const [timerNow, setTimerNow] = useState(Date.now());
-  const [menuOpen, setMenuOpen] = useState(false); const [showHelp, setShowHelp] = useState(false); const [showProfile, setShowProfile] = useState(false); const [showCategory, setShowCategory] = useState(false); const [categoryDraft, setCategoryDraft] = useState(''); const [categoryError, setCategoryError] = useState('');
-  const fileRef = useRef<HTMLInputElement>(null); const inputRef = useRef<HTMLInputElement>(null);
-  const update = (change: Partial<WorkspaceData> | ((current: WorkspaceData) => WorkspaceData)) => setWorkspace(current => current ? (typeof change === 'function' ? change(current) : { ...current, ...change }) : current);
+  const [username, setUsername] = useState(() => activeUsername());
+  const [workspace, setWorkspace] = useState<WorkspaceData | null>(() => { const name = activeUsername(); return name ? loadWorkspace(name, defaults) : null; });
   useEffect(() => { if (workspace && username) saveWorkspace(workspace); }, [workspace, username]);
-  useEffect(() => { if (!workspace) return; document.documentElement.dataset.theme = workspace.theme; }, [workspace?.theme]);
-  useEffect(() => { const handle = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); inputRef.current?.focus(); } if (e.key === '/' && !['INPUT','TEXTAREA'].includes((e.target as HTMLElement).tagName)) { e.preventDefault(); inputRef.current?.focus(); } if (e.key === 'Escape') { setEditing(undefined); setShowHelp(false); setShowProfile(false); setShowCategory(false); } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n' && editing === undefined && username) { e.preventDefault(); setEditingPublic(false); setEditing(null); } if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); const cards = [...document.querySelectorAll<HTMLButtonElement>('.reply-card .copy-btn')]; const at = cards.indexOf(document.activeElement as HTMLButtonElement); cards[Math.max(0, Math.min(cards.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus(); } }; window.addEventListener('keydown', handle); return () => window.removeEventListener('keydown', handle); }, [editing, username]);
-  useEffect(() => { if (!timer) return; const id = window.setInterval(() => { const now = Date.now(); setTimerNow(now); if (now >= timer.endsAt) { notify(`${timer.kind} reminder · check the conversation`); setTimer(null); } }, 1000); return () => window.clearInterval(id); }, [timer]);
+  useEffect(() => { document.documentElement.dataset.theme = workspace?.theme || 'light'; }, [workspace?.theme]);
+  const update = useCallback<Update>(change => setWorkspace(cur => cur ? (typeof change === 'function' ? change(cur) : { ...cur, ...change }) : cur), []);
+  const enter = (name: string) => { setActiveUsername(name); setUsername(name); setWorkspace(loadWorkspace(name, defaults)); };
+  const leave = () => { setActiveUsername(''); setUsername(''); setWorkspace(null); };
+  if (!username || !workspace) return <Login onEnter={enter}/>;
+  // Keyed by username so every piece of per-chat UI state resets when someone else opens their workspace.
+  return <Dashboard key={normalizeUsername(username)} username={username} workspace={workspace} update={update} onSwitch={leave}/>;
+}
 
-  const customCategories = workspace?.categories || [];
-  const allCategories = [...categories, ...customCategories.filter(c => !categories.includes(c))];
-  const allReplies = useMemo(() => {
-    if (!workspace) return [] as (Reply & { isPublic: boolean; hasOverride: boolean })[];
-    const shared = defaults.map(base => {
-      const override = workspace.publicOverrides[base.id];
-      return { ...base, ...(override || {}), favorite: workspace.favorites.includes(base.id), isPublic: true, hasOverride: !!override };
-    });
-    const personal = workspace.customReplies.map(reply => ({ ...reply, favorite: workspace.favorites.includes(reply.id), isPublic: false, hasOverride: false }));
-    return [...shared, ...personal];
-  }, [workspace]);
-  const filtered = useMemo(() => { const q = search.trim().toLocaleLowerCase(); return allReplies.filter(r => (selected === 'All Responses' || r.category === selected) && (!onlyFavorites || r.favorite) && (!onlyPinned || workspace?.pinned.includes(r.id)) && (!q || `${r.code} ${r.title} ${r.category} ${r.text} ${(r.keywords || []).join(' ')}`.toLocaleLowerCase().includes(q))).sort((a,b) => Number(b.favorite)-Number(a.favorite) || Number(!!workspace?.pinned.includes(b.id))-Number(!!workspace?.pinned.includes(a.id)) || a.code.localeCompare(b.code, undefined, { numeric: true })); }, [allReplies, search, selected, onlyFavorites, onlyPinned, workspace?.pinned]);
-  useEffect(() => { setVisibleCount(24); }, [search, selected, onlyFavorites, onlyPinned]);
+function Dashboard({ username, workspace, update, onSwitch }: { username: string; workspace: WorkspaceData; update: Update; onSwitch: () => void }) {
+  const [search, setSearch] = useState(''); const [selected, setSelected] = useState(ALL);
+  const [onlyFavorites, setOnlyFavorites] = useState(false); const [onlyPinned, setOnlyPinned] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE); const [activeId, setActiveId] = useState('');
+  const [editing, setEditing] = useState<ViewReply | null | undefined>(undefined);
+  const [showTrash, setShowTrash] = useState(false); const [showHelp, setShowHelp] = useState(false); const [showProfile, setShowProfile] = useState(false); const [showReset, setShowReset] = useState(false);
+  const [showCategory, setShowCategory] = useState(false); const [categoryDraft, setCategoryDraft] = useState(''); const [categoryError, setCategoryError] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false); const [panelOpen, setPanelOpen] = useState(false);
+  const [customer, setCustomer] = useState<Record<string, string>>({});
+  const [composer, setComposer] = useState<ComposerState>(emptyComposer); const [focusReq, setFocusReq] = useState<{ id: string; n: number } | null>(null);
+  const [timer, setTimer] = useState<{ kind: string; endsAt: number } | null>(null); const [timerNow, setTimerNow] = useState(Date.now()); const [timerAlert, setTimerAlert] = useState('');
+  const [toast, setToast] = useState<Toast | null>(null); const [copiedKey, setCopiedKey] = useState('');
+  const [panelSections, setPanelSections] = usePersistentState('we-digital-support.ui.v1', PANEL_DEFAULTS);
+  const compact = useMediaQuery('(max-width: 1150px)'); const [heroArt] = useState(chooseHeroArt);
+  const searchRef = useRef<HTMLInputElement>(null); const navTouched = useRef(false);
+  const toastTimer = useRef<number>(0); const copiedTimer = useRef<number>(0);
+  const { workflow } = workspace;
+  const modalOpen = editing !== undefined || showTrash || showHelp || showProfile || showCategory || showReset;
+
+  // ---- feedback: one toast at a time, timers always cleared so rapid copying never cuts a message short
+  const notify = useCallback((text: string, kind: Toast['kind'] = 'ok') => {
+    window.clearTimeout(toastTimer.current); setToast({ text, kind, id: Date.now() });
+    toastTimer.current = window.setTimeout(() => setToast(null), kind === 'error' ? 5000 : 2400);
+  }, []);
+  const markCopied = (key: string) => { window.clearTimeout(copiedTimer.current); setCopiedKey(key); copiedTimer.current = window.setTimeout(() => setCopiedKey(''), 1600); };
+  useEffect(() => () => { window.clearTimeout(toastTimer.current); window.clearTimeout(copiedTimer.current); }, []);
+
+  // ---- data
+  const allReplies = useMemo<ViewReply[]>(() => {
+    const shared = defaults.map(base => { const o = workspace.publicOverrides[base.id]; return { ...base, ...(o || {}), code: base.code, favorite: workspace.favorites.includes(base.id), custom: false, isPublic: true, hasOverride: !!o }; });
+    return [...shared, ...workspace.customReplies.map(r => ({ ...r, favorite: workspace.favorites.includes(r.id), custom: true, isPublic: false, hasOverride: false }))];
+  }, [workspace.customReplies, workspace.favorites, workspace.publicOverrides]);
+  const pinnedSet = useMemo(() => new Set(workspace.pinned), [workspace.pinned]);
+  const index = useMemo(() => buildIndex(allReplies), [allReplies]);
+  const customCategories = workspace.categories.filter(c => !DEFAULT_CATEGORIES.includes(c));
+  const allCategories = [...DEFAULT_CATEGORIES, ...customCategories];
+  const filtered = useMemo(() => {
+    const pool = index.filter(e => (selected === ALL || e.reply.category === selected) && (!onlyFavorites || e.reply.favorite) && (!onlyPinned || pinnedSet.has(e.reply.id)));
+    return rankEntries(pool, search, pinnedSet).map(e => e.reply);
+  }, [index, search, selected, onlyFavorites, onlyPinned, pinnedSet]);
+  const filteredRef = useRef(filtered); filteredRef.current = filtered;
   const displayed = filtered.slice(0, visibleCount);
-  const workflow = workspace?.workflow;
-  const checklist = checklists[workflow?.service || 'Customer Care'] || checklists['Customer Care'];
-  const relevantReplies = allReplies.filter(r => r.category === workflow?.service || (!!workflow?.issue && `${r.title} ${r.text} ${(r.keywords || []).join(' ')}`.toLocaleLowerCase().includes(workflow.issue.toLocaleLowerCase()))).slice(0,3);
-  const previewReply = allReplies.find(r => r.id === previewId);
-  const notify = (text: string) => { setToast(text); window.setTimeout(() => setToast(''), 2500); };
-  function enterWorkspace(name: string) { const canonical = validateUsername(name); setActiveUsername(canonical); setUsername(canonical); setWorkspace(loadWorkspace(canonical, defaults)); setSelected('All Responses'); setSearch(''); }
-  function switchWorkspace() { setActiveUsername(''); setUsername(''); setWorkspace(null); setShowProfile(false); setSelected('All Responses'); setSearch(''); setCustomer({}); setComposer(''); setPreviewId(''); setTimer(null); }
-  function updateFavorite(id: string) { if (!workspace) return; const next = workspace.favorites.includes(id) ? workspace.favorites.filter(x => x !== id) : [...workspace.favorites, id]; update({ favorites: next }); }
-  function personalized(reply: Reply) { return fillVariables(reply.text, { ...customer, name: customer.customer || '', number: customer.number || customer.landline || customer.phone || '', reference: customer.ticket || '', duration: customer.estimate || customer.appointment || '', issue: workspace?.workflow.issue || '' }); }
-  async function copyText(value: string, replyId?: string) { const copiedFor = username; const recordRecent = () => { if (replyId && copiedFor === username) update(old => ({ ...old, recent: [replyId, ...old.recent.filter(id => id !== replyId)].slice(0,5) })); }; try { await navigator.clipboard.writeText(value); notify('Copied ✓'); recordRecent(); } catch { const area = document.createElement('textarea'); area.value = value; document.body.appendChild(area); area.select(); const ok = document.execCommand('copy'); area.remove(); notify(ok ? 'Copied to clipboard ✓' : 'Copy failed: select the text manually'); if (ok) recordRecent(); } }
-  function clickCopy(reply: Reply) { void copyText(personalized(reply), reply.id); }
-  function addToComposer(reply: Reply) { const rendered = personalized(reply); setComposerUndo(composer); setComposer(current => current ? `${current.trim()}\n\n${rendered}` : rendered); setPreviewId(reply.id); notify(`${reply.code} added to composer`); }
-  function pinReply(id: string) { update(old => ({ ...old, pinned: old.pinned.includes(id) ? old.pinned.filter(x => x !== id) : [id, ...old.pinned] })); }
-  function duplicateReply(reply: Reply) { const copy: Reply = { ...reply, id: makeId(), code: `/dup${Date.now().toString(36)}`.slice(0,24), title: `${reply.title} · copy`, favorite: false, custom: true, keywords: [...(reply.keywords || [])] }; update(old => ({ ...old, customReplies: [copy, ...old.customReplies] })); setEditingPublic(false); setEditing(copy); notify('Copy created · review its shortcut and save'); }
-  function addCategory() { const name = categoryDraft.trim(); if (!name) { setCategoryError('Enter a category name.'); return; } if (name.length > 60) { setCategoryError('Category names must be 60 characters or less.'); return; } if ([...categories, ...customCategories].some(c => c.toLocaleLowerCase() === name.toLocaleLowerCase())) { setCategoryError('That category already exists.'); return; } update(old => ({ ...old, categories: [...old.categories, name] })); setCategoryDraft(''); setCategoryError(''); setShowCategory(false); notify('Private category added'); }
-  function saveReply(draft: ReplyDraft) { if (!workspace) return; if (editingPublic && editing) { update(old => ({ ...old, publicOverrides: { ...old.publicOverrides, [editing.id]: { code: editing.code, title: draft.title, category: draft.category, text: draft.text } } })); } else if (editing) { update(old => ({ ...old, customReplies: old.customReplies.map(r => r.id === editing.id ? { ...r, ...draft } : r) })); } else { const reply: Reply = { ...draft, id: makeId(), favorite: false, custom: true }; update(old => ({ ...old, customReplies: [reply, ...old.customReplies] })); } setEditing(undefined); notify('Your response was saved'); }
-  function deleteReply(reply: Reply) { if (!workspace || defaults.some(item => item.id === reply.id)) return; if (window.confirm(`Move ${reply.code} to Recently deleted? You can restore it later.`)) { update(old => ({ ...old, customReplies: old.customReplies.filter(r => r.id !== reply.id), deletedReplies: [reply, ...old.deletedReplies].slice(0,50) })); notify('Moved to Recently deleted'); } }
-  function restoreDeleted(id: string) { if (!workspace) return; const reply = workspace.deletedReplies.find(r => r.id === id); if (!reply) return; update(old => ({ ...old, customReplies: [reply, ...old.customReplies], deletedReplies: old.deletedReplies.filter(r => r.id !== id) })); notify('Reply restored'); }
-  function startReminder(kind: string) { if (!workspace) return; const minutes = kind === 'Hold' ? workspace.workflow.holdMinutes : workspace.workflow.noResponseMinutes; setTimer({ kind, endsAt: Date.now() + minutes * 60_000 }); }
-  function handoverSummary() { const w = workspace!.workflow; return [`الخدمة: ${w.service}`,`المشكلة: ${w.issue || 'غير محددة'}`,`المرحلة: ${w.stage}`,`حالة العميل: ${w.mood}`,`الخطوات المكتملة: ${w.completedSteps.join('؛ ') || 'لم تسجل بعد'}`,`رقم المرجع: ${customer.ticket || 'غير مضاف'}`,`الموعد/التقدير المؤكد: ${customer.appointment || customer.estimate || 'غير مضاف'}`,`ملاحظات الجلسة: ${w.notes || 'لا توجد'}`].join('\n'); }
-  function resetPersonalOverride(reply: Reply) { if (!workspace || !window.confirm(`Restore the shared version of ${reply.code} for your workspace?`)) return; const { [reply.id]: _removed, ...rest } = workspace.publicOverrides; update({ publicOverrides: rest }); notify('Shared response restored'); }
-  function exportJSON() { if (!workspace) return; downloadText(`${normalizeUsername(username).replace(/[^\p{L}\p{N}-]+/gu,'-')}-workspace-backup.json`, JSON.stringify({ ...workspace, version: 1 }, null, 2), 'application/json;charset=utf-8'); notify('Workspace backup downloaded'); }
-  function exportTXT() { downloadText('we-digital-support-replies.txt', allReplies.map(r => `${r.code} | ${r.category} | ${r.title}${r.isPublic ? ' | Shared' : ' | Personal'}\n${r.text}`).join('\n\n')); notify('TXT export downloaded'); }
-  async function importJSON(file?: File) { if (!file || !workspace) return; try { const parsed = parseWorkspaceImport(await file.text(), defaults, username); if (window.confirm(`Replace ${username}'s private replies, categories, favorites, pins, and handling workspace from this backup? Shared replies cannot be replaced.`)) { update({ customReplies: parsed.customReplies, categories: parsed.categories, favorites: parsed.favorites, publicOverrides: parsed.publicOverrides, recent: parsed.recent, handlingNotes: parsed.handlingNotes, pinned: parsed.pinned, deletedReplies: parsed.deletedReplies, workflow: parsed.workflow }); notify('Your workspace was imported'); } } catch (err) { window.alert(err instanceof Error ? err.message : 'Could not import file'); } if (fileRef.current) fileRef.current.value = ''; }
-  function resetWorkspace() { if (!workspace || !window.confirm('Reset your private replies, personal versions, categories, favorites, and handling preferences? Shared replies will remain.')) return; update({ customReplies: [], categories: [], favorites: [], publicOverrides: {}, recent: [], handlingNotes: '' }); setSelected('All Responses'); notify('Your private workspace was reset'); }
-
-  if (!username || !workspace) return <Login onEnter={enterWorkspace}/>;
+  const activeReply = filtered.find(r => r.id === activeId);
   const favoriteCount = allReplies.filter(r => r.favorite).length;
-  const stats = [{ label: 'Shared Replies', value: defaults.length, icon: <MessageSquareText/> }, { label: 'Your Favorites', value: favoriteCount, icon: <Star/> }, { label: 'Your Replies', value: workspace.customReplies.length, icon: <UserRound/> }];
-  return <div className="app-shell">
-    <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
-      <div className="brand"><div className="brand-icon"><MessageSquareText size={23}/></div><div><strong>We Digital Support</strong><small>Personal reply workspace</small></div></div>
-      <div className="category-heading"><div className="sidebar-label">REPLY CATEGORIES</div><img className="category-art" src="/assets/illustrations/folders.webp" width="52" height="40" alt=""/></div>
-      <nav aria-label="Categories"><button onClick={() => { setSelected('All Responses'); setMenuOpen(false); }} className={`nav-item ${selected === 'All Responses' ? 'selected' : ''}`}><LayoutGrid size={17}/> Shared Replies <span>{defaults.length}</span></button>{allCategories.map(c => <button key={c} onClick={() => { setSelected(c); setMenuOpen(false); }} className={`nav-item ${selected === c ? 'selected' : ''}`}><span className="category-dot"/> {c}<span>{allReplies.filter(r => r.category === c).length}</span></button>)}<button className="nav-item" onClick={() => { setCategoryDraft(''); setCategoryError(''); setShowCategory(true); }}><Plus size={16}/> Add my category</button></nav>
-      <div className="sidebar-bottom"><div className="sidebar-label">YOUR WORKSPACE</div><button className={`nav-item ${onlyPinned ? 'selected' : ''}`} onClick={() => setOnlyPinned(p => !p)}><Pin size={17}/> Pinned replies <span>{workspace.pinned.length}</span></button><button className="nav-item" onClick={() => setShowTrash(true)}><RotateCcw size={17}/> Recently deleted <span>{workspace.deletedReplies.length}</span></button><button className="nav-item" onClick={exportJSON}><Download size={17}/> Export my backup</button><button className="nav-item" onClick={() => fileRef.current?.click()}><Upload size={17}/> Import my backup</button><button className="nav-item" onClick={() => setShowProfile(true)}><Settings2 size={17}/> Handling preferences</button><button className="nav-item" onClick={() => setShowHelp(true)}><Keyboard size={17}/> Shortcuts & Help</button><p className="sidebar-note"><ShieldCheck size={15}/> Shared replies are protected. Your workspace is saved in this browser.</p></div>
+  const pinnedCount = allReplies.filter(r => pinnedSet.has(r.id)).length;   // counts only replies that still exist
+  const recentReplies = workspace.recent.map(id => allReplies.find(r => r.id === id)).filter((r): r is ViewReply => !!r);
+  const values = templateValues(customer, workflow.issue);
+  const personalized = (r: Reply) => fillVariables(r.text, values);
+  const suggestions = useMemo(() => suggestReplies(allReplies, workflow), [allReplies, workflow]);
+  const parts = composer.blocks.filter(b => b.text.trim()).length;
+
+  useEffect(() => { setVisibleCount(PAGE); setActiveId(search.trim() ? filteredRef.current[0]?.id ?? '' : ''); }, [search, selected, onlyFavorites, onlyPinned]);
+
+  // ---- copying
+  async function copyText(value: string, key: string, message: string, replyId?: string) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(value); ok = true; }
+    catch { try { const area = document.createElement('textarea'); area.value = value; area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.select(); ok = document.execCommand('copy'); area.remove(); } catch { ok = false; } }
+    if (!ok) { notify('Copy was blocked by the browser. Select the text and press Ctrl/⌘ + C.', 'error'); return false; }
+    notify(message); markCopied(key);
+    if (replyId) update(cur => cur.username === username ? { ...cur, recent: [replyId, ...cur.recent.filter(x => x !== replyId)].slice(0, 5) } : cur);
+    return true;
+  }
+  const copyReply = (r: ViewReply) => { setActiveId(r.id); return copyText(personalized(r), r.id, `${r.code} copied ✓`, r.id); };
+  const copyComposer = () => { const text = composeMessage(composer.blocks); if (!text) { notify('The composer is empty — add a reply first.', 'error'); return; } return copyText(text, 'composer', 'Message copied ✓'); };
+  const copyHandover = () => copyText(handoverSummary(workflow, customer), 'handover', 'Handover summary copied ✓');
+
+  // ---- composer (adding never replaces existing text; every change can be undone)
+  function addToComposer(r: ViewReply, edit = false) {
+    const id = makeId();
+    setComposer(old => addPart(old, personalized(r), { code: r.code, title: r.title }, id).state); setActiveId(r.id);
+    if (edit) { setFocusReq({ id, n: Date.now() }); if (compact) setPanelOpen(true); } else notify(`${r.code} added to the composer`);
+  }
+  const startNewChat = () => { setCustomer({}); setComposer(old => clearComposer(old)); setTimer(null); setTimerAlert(''); notify('New chat: details, composer and reminder cleared'); };
+
+  // ---- stored-reply actions
+  function toggleFavorite(id: string) { update(cur => ({ ...cur, favorites: cur.favorites.includes(id) ? cur.favorites.filter(x => x !== id) : [...cur.favorites, id] })); }
+  function togglePin(id: string) { update(cur => ({ ...cur, pinned: cur.pinned.includes(id) ? cur.pinned.filter(x => x !== id) : [...cur.pinned, id] })); }
+  function saveReply(draft: ReplyDraft) {
+    const keywords = draft.keywords?.length ? draft.keywords : undefined;
+    if (editing?.isPublic) update(cur => ({ ...cur, publicOverrides: { ...cur.publicOverrides, [editing.id]: { code: editing.code, title: draft.title, category: draft.category, text: draft.text } } }));
+    else if (editing) update(cur => ({ ...cur, customReplies: cur.customReplies.map(r => r.id === editing.id ? { ...r, ...draft, keywords, custom: true } : r) }));
+    else update(cur => ({ ...cur, customReplies: [{ id: makeId(), ...draft, keywords, favorite: false, custom: true }, ...cur.customReplies] }));
+    if (!workspace.categories.includes(draft.category) && !DEFAULT_CATEGORIES.includes(draft.category)) update(cur => ({ ...cur, categories: [...cur.categories, draft.category] }));
+    // A new reply's code sorts anywhere in the list, so show it straight away instead of leaving it off-screen.
+    if (!editing) { setSelected(ALL); setOnlyFavorites(false); setOnlyPinned(false); setSearch(draft.code); }
+    setEditing(undefined); notify(editing?.isPublic ? 'Your version was saved' : 'Reply saved ✓');
+  }
+  function restoreShared(r: ViewReply) { update(cur => { const next = { ...cur.publicOverrides }; delete next[r.id]; return { ...cur, publicOverrides: next }; }); notify(`${r.code} restored to the shared version`); }
+  function duplicateReply(r: ViewReply) {
+    const { isPublic: _p, hasOverride: _o, ...stored } = r; void _p; void _o;
+    const copy: Reply = { ...stored, id: makeId(), code: `/dup${Date.now().toString(36)}`.slice(0, 24), title: `${r.title} · copy`, favorite: false, custom: true, keywords: [...(r.keywords || [])] };
+    update(cur => ({ ...cur, customReplies: [copy, ...cur.customReplies] }));
+    setSelected(ALL); setOnlyFavorites(false); setOnlyPinned(false); setSearch(copy.code);   // make the new copy visible behind the editor
+    setEditing({ ...copy, isPublic: false, hasOverride: false }); notify('Copy created · review its shortcut and save');
+  }
+  function deleteReply(r: ViewReply) {
+    if (!window.confirm(`Move ${r.code} to Recently deleted?`)) return;
+    const { isPublic: _p, hasOverride: _o, ...stored } = r; void _p; void _o;
+    update(cur => ({ ...cur, customReplies: cur.customReplies.filter(x => x.id !== r.id), favorites: cur.favorites.filter(x => x !== r.id), pinned: cur.pinned.filter(x => x !== r.id), deletedReplies: [{ ...stored, custom: true }, ...cur.deletedReplies] }));
+    notify(`${r.code} moved to Recently deleted`);
+  }
+  function restoreDeleted(r: Reply) {
+    if (allReplies.some(x => x.code.toLowerCase() === r.code.toLowerCase())) { notify(`${r.code} is already in use. Edit that shortcut before restoring.`, 'error'); return; }
+    update(cur => ({ ...cur, deletedReplies: cur.deletedReplies.filter(x => x.id !== r.id), customReplies: [{ ...r, custom: true }, ...cur.customReplies] })); notify(`${r.code} restored`);
+  }
+  function addCategory() {
+    const name = categoryDraft.trim().replace(/\s+/g, ' ');
+    if (!name) { setCategoryError('Enter a category name.'); return; }
+    if (name.length > 60) { setCategoryError('Use 60 characters or fewer.'); return; }
+    if (allCategories.some(c => c.toLowerCase() === name.toLowerCase())) { setCategoryError('That category already exists.'); return; }
+    update(cur => ({ ...cur, categories: [...cur.categories, name] })); setSelected(name); setShowCategory(false); setCategoryDraft(''); setCategoryError(''); setMenuOpen(false);
+  }
+
+  // ---- backup, import, reset
+  const exportJSON = () => { downloadText(`we-digital-support-${normalizeUsername(username).replace(/[^\p{L}\p{N}_-]+/gu, '-')}-backup.json`, JSON.stringify({ ...workspace, version: 1 }, null, 2), 'application/json'); notify('Backup downloaded'); };
+  const exportTXT = () => { downloadText('we-digital-support-replies.txt', allReplies.map(r => `${r.code} · ${r.category} · ${r.title}\n${r.text}`).join('\n\n---\n\n')); notify('Replies exported as TXT'); };
+  function importJSON(file?: File) {
+    if (!file) return;
+    file.text().then(text => {
+      const imported = parseWorkspaceImport(text, defaults, username);
+      if (!window.confirm(`Replace ${username}'s private replies, categories, favorites, pins, and handling workspace from this backup? Shared replies cannot be replaced.`)) return;
+      update({ customReplies: imported.customReplies, categories: imported.categories, favorites: imported.favorites, recent: imported.recent, publicOverrides: imported.publicOverrides, handlingNotes: imported.handlingNotes, pinned: imported.pinned, deletedReplies: imported.deletedReplies, workflow: imported.workflow });
+      notify('Your workspace was imported');
+    }).catch(err => notify(err instanceof Error ? err.message : 'Could not import file', 'error'));
+  }
+  function resetWorkspace() {
+    const sharedIds = new Set(defaults.map(r => r.id));
+    update(cur => ({ ...cur, customReplies: [], categories: [], favorites: [], publicOverrides: {}, recent: [], handlingNotes: '', pinned: cur.pinned.filter(id => sharedIds.has(id)) }));
+    setSelected(ALL); setShowReset(false); notify('Your private workspace was reset');
+  }
+
+  // ---- reminders
+  useEffect(() => {
+    if (!timer) return;
+    const id = window.setInterval(() => {
+      const now = Date.now(); setTimerNow(now);
+      if (now >= timer.endsAt) { setTimer(null); setTimerAlert(timer.kind); notify(`${timer.kind} reminder finished — check the conversation.`); }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [timer, notify]);
+  const startReminder = (kind: string) => { const minutes = kind === 'Hold' ? workflow.holdMinutes : workflow.noResponseMinutes; setTimerAlert(''); setTimerNow(Date.now()); setTimer({ kind, endsAt: Date.now() + minutes * 60000 }); notify(`${kind} reminder set for ${minutes} min`); };
+
+  // ---- search keyboard: ↑/↓ choose, Enter copy, Shift+Enter add, Esc clear
+  function moveActive(dir: 1 | -1) {
+    const list = filteredRef.current; if (!list.length) return;
+    const at = list.findIndex(r => r.id === activeId);
+    const next = Math.max(0, Math.min(list.length - 1, at < 0 ? (dir === 1 ? 0 : list.length - 1) : at + dir));
+    setVisibleCount(c => Math.max(c, Math.ceil((next + 1) / PAGE) * PAGE)); setActiveId(list[next].id);
+    requestAnimationFrame(() => document.querySelector(`[data-reply-id="${CSS.escape(list[next].id)}"]`)?.scrollIntoView({ block: 'nearest' }));
+  }
+  function onSearchKey(e: ReactKeyboardEvent<HTMLInputElement>) {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); navTouched.current = true; moveActive(e.key === 'ArrowDown' ? 1 : -1); }
+    else if (e.key === 'Enter') { if (!activeReply || !(search.trim() || navTouched.current)) return; e.preventDefault(); if (e.shiftKey) addToComposer(activeReply); else copyReply(activeReply); }
+    else if (e.key === 'Escape') { e.stopPropagation(); if (search) { e.preventDefault(); setSearch(''); } else e.currentTarget.blur(); }
+  }
+
+  // ---- stable card actions (cards are memoized, so typing in the composer doesn't re-render the list)
+  const live = useRef<CardActions>(null as unknown as CardActions);
+  live.current = { select: setActiveId, copy: copyReply as CardActions['copy'], add: r => addToComposer(r), editFirst: r => addToComposer(r, true), favorite: toggleFavorite, pin: togglePin, customize: r => setEditing(r), duplicate: duplicateReply, remove: deleteReply, restoreShared };
+  const actions = useMemo<CardActions>(() => ({ select: id => live.current.select(id), copy: r => live.current.copy(r), add: r => live.current.add(r), editFirst: r => live.current.editFirst(r), favorite: id => live.current.favorite(id), pin: id => live.current.pin(id), customize: r => live.current.customize(r), duplicate: r => live.current.duplicate(r), remove: r => live.current.remove(r), restoreShared: r => live.current.restoreShared(r) }), []);
+
+  // ---- global shortcuts (dialogs handle their own Escape/Tab)
+  useEffect(() => {
+    const handle = (e: KeyboardEvent) => {
+      if (modalOpen) return;
+      const t = e.target as HTMLElement; const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable;
+      const focusSearch = () => { searchRef.current?.focus(); searchRef.current?.select(); };
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); focusSearch(); }
+      else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); focusSearch(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') { e.preventDefault(); setEditing(null); }
+      else if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        const cards = [...document.querySelectorAll<HTMLElement>('.reply-card')]; if (!cards.length) return;
+        const at = cards.indexOf((document.activeElement as HTMLElement | null)?.closest('.reply-card') as HTMLElement);
+        e.preventDefault(); const next = cards[Math.max(0, Math.min(cards.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))];
+        next.querySelector<HTMLElement>('.copy-btn')?.focus(); next.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Escape') { if (compact && panelOpen) setPanelOpen(false); else if (menuOpen) setMenuOpen(false); }
+    };
+    window.addEventListener('keydown', handle); return () => window.removeEventListener('keydown', handle);
+  }, [modalOpen, compact, panelOpen, menuOpen]);
+
+  const draft = editing ? { code: editing.code, title: editing.title, category: editing.category, text: editing.text, keywords: editing.keywords } : { code: '', title: '', category: selected === ALL ? 'Greetings' : selected, text: '' };
+  const pick = (c: string) => { setSelected(c); setMenuOpen(false); };
+
+  return <div className={`app-shell${compact ? ' is-compact' : ''}`}>
+    {menuOpen && <button className="scrim" aria-label="Close menu" onClick={() => setMenuOpen(false)}/>}
+    <aside className={`sidebar${menuOpen ? ' open' : ''}`} aria-label="Reply categories">
+      <div className="brand"><div className="brand-icon"><MessageSquareText size={25}/></div><div><strong>We Digital Support</strong><span>Personal reply workspace</span></div></div>
+      <div className="side-title"><span>REPLY CATEGORIES</span><img src={asset('folders')} alt="" height="44"/></div>
+      <nav className="category-list">
+        <button className={selected === ALL ? 'active' : ''} aria-current={selected === ALL} onClick={() => pick(ALL)}><LayoutGrid size={16}/><span>All replies</span><b>{allReplies.length}</b></button>
+        {allCategories.map(c => <button key={c} className={selected === c ? 'active' : ''} aria-current={selected === c} onClick={() => pick(c)}><i/><span>{c}</span><b>{allReplies.filter(r => r.category === c).length}</b></button>)}
+        <button className="add-category" onClick={() => { setShowCategory(true); setMenuOpen(false); }}><FolderPlus size={16}/><span>Add my category</span></button>
+      </nav>
+      <div className="side-tools"><span className="side-label">YOUR WORKSPACE</span>
+        <button onClick={() => { setShowTrash(true); setMenuOpen(false); }}><History size={15}/><span>Recently deleted</span><b>{workspace.deletedReplies.length}</b></button>
+        <button onClick={exportJSON}><Download size={15}/><span>Export my backup</span></button>
+        <label className="side-file"><Upload size={15}/><span>Import my backup</span><input type="file" accept="application/json,.json" onChange={e => { importJSON(e.target.files?.[0]); e.target.value = ''; }}/></label>
+      </div>
     </aside>
-    <div className="main"><header className="topbar"><button className="icon-button mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu"><Menu/></button><div className="breadcrumb">We Digital Support <span>/</span> <strong>{selected}</strong></div><div className="top-actions"><button className="btn ghost profile-button" onClick={() => setShowProfile(true)} aria-label={`Workspace for ${username}`}><UserRound size={16}/><span>{username}</span></button><button className="btn ghost" onClick={() => update({ theme: workspace.theme === 'dark' ? 'light' : 'dark' })} aria-label={workspace.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>{workspace.theme === 'dark' ? <Sun size={16}/> : <Moon size={16}/>}<span className="hide-mobile">{workspace.theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button><button className="btn ghost" onClick={() => setShowHelp(true)} aria-label="Shortcuts and help"><Keyboard size={16}/><span className="hide-mobile">Shortcuts</span></button><button className="btn primary" aria-label="Add a personal reply" onClick={() => { setEditingPublic(false); setEditing(null); }}><Plus size={18}/> <span className="hide-mobile">Add my reply</span></button></div></header>
-      <main className="content">
-        <section className="customer-bar" aria-label="Optional chat details"><div className="customer-bar-head"><strong>Current chat · optional details</strong><span>Not saved · use only confirmed information</span><button className="btn light compact-btn" onClick={() => { setCustomer({}); setPreviewId(''); setComposerUndo(composer); setComposer(''); setTimer(null); }}>Clear customer details</button></div><div className="customer-fields">{customerFields.map(([key,label]) => <label key={key}>{label}<input type="text" inputMode="text" autoComplete="off" dir="auto" maxLength={key === 'phone' || key === 'landline' ? 40 : 120} value={customer[key] || ''} onChange={e => setCustomer(old => ({ ...old, [key]: e.target.value }))}/></label>)}</div><div className="live-preview" dir="auto"><strong>Live preview</strong><span dir="rtl">{previewReply ? personalized(previewReply) : 'اختر معاينة من أي رد؛ الحقول الاختيارية الفارغة هتتحذف تلقائيًا.'}</span></div></section>
-        <section className="workflow-panel" aria-label="Handling workspace"><div className="workflow-head"><div><h2><ClipboardList size={19}/> Handling workspace</h2><p>Select the service and stage to get relevant replies and a guided checklist.</p></div><div className="workflow-state"><label>Service<select value={workflow!.service} onChange={e => update({ workflow: { ...workflow!, service: e.target.value, completedSteps: [] } })}>{['FV Installation','DSL Support','FTTH Support','Billing & Plans','Customer Care'].map(s => <option key={s}>{s}</option>)}</select></label><label>Issue<input value={workflow!.issue} onChange={e => update({ workflow: { ...workflow!, issue: e.target.value } })} placeholder="مثال: LOS red / بطء"/></label><label>Conversation stage<select value={workflow!.stage} onChange={e => update({ workflow: { ...workflow!, stage: e.target.value } })}>{['Opening','Verification','Clarifying','Troubleshooting','Hold','Follow-up','Escalation','Closing'].map(s => <option key={s}>{s}</option>)}</select></label><label>Customer mood<select value={workflow!.mood} onChange={e => update({ workflow: { ...workflow!, mood: e.target.value } })}>{['Neutral','Calm','Confused','Upset','Angry','Satisfied'].map(s => <option key={s}>{s}</option>)}</select></label></div></div><div className="branch-row"><strong>Branch on the customer's answer</strong>{(answerBranches[workflow!.service] || []).map(answer => <button key={answer} className={`branch-chip ${workflow!.issue === answer ? 'selected' : ''}`} aria-pressed={workflow!.issue === answer} onClick={() => update({ workflow: { ...workflow!, issue: answer, stage: /رفض|لم يحضر|غير ظاهر|لم تُحل|غير متاح/i.test(answer) ? 'Follow-up' : 'Troubleshooting' } })}>{answer}</button>)}</div><div className="workflow-columns"><div className="checklist-box"><h3><ListChecks size={16}/> Next-step checklist</h3>{checklist.map(step => <label className="check-row" key={step}><input type="checkbox" checked={workflow!.completedSteps.includes(step)} onChange={e => update({ workflow: { ...workflow!, completedSteps: e.target.checked ? [...workflow!.completedSteps, step] : workflow!.completedSteps.filter(x => x !== step) } })}/><span>{step}</span></label>)}<label className="session-notes">Session notes · don't enter passwords or payment data<textarea rows={2} maxLength={2000} value={workflow!.notes} onChange={e => update({ workflow: { ...workflow!, notes: e.target.value } })} placeholder="What was checked and what should happen next?"/></label></div><div className="next-replies"><h3>Relevant next replies</h3>{(relevantReplies.length ? relevantReplies : allReplies.filter(r => r.category === workflow!.service).slice(0,3)).map(r => <div key={r.id} className="suggestion-row"><span><b>{r.code}</b> {r.title}</span><button className="icon-button" title="Copy personalized reply" onClick={() => clickCopy(r)}><Copy size={15}/></button><button className="icon-button" title="Add to composer" onClick={() => addToComposer(r)}><Plus size={16}/></button></div>)}<div className="timer-controls"><label>Hold min<input type="number" min={1} max={120} value={workflow!.holdMinutes} onChange={e => update({ workflow: { ...workflow!, holdMinutes: Math.max(1, Math.min(120, Number(e.target.value) || 1)) } })}/></label><button className="btn secondary" onClick={() => startReminder('Hold')}><Clock3 size={15}/> Start hold reminder</button></div><div className="timer-controls"><label>No reply min<input type="number" min={1} max={120} value={workflow!.noResponseMinutes} onChange={e => update({ workflow: { ...workflow!, noResponseMinutes: Math.max(1, Math.min(120, Number(e.target.value) || 1)) } })}/></label><button className="btn secondary" onClick={() => startReminder('No-response')}><Clock3 size={15}/> Start no-response</button></div>{timer && <div className="timer-live" role="status">{timer.kind} reminder in {Math.floor(Math.max(0,timer.endsAt-timerNow)/60000)}:{String(Math.floor((Math.max(0,timer.endsAt-timerNow)%60000)/1000)).padStart(2,'0')} <button className="icon-button" aria-label="Cancel reminder" onClick={() => setTimer(null)}><X size={15}/></button></div>}<button className="btn light handover-btn" onClick={() => void copyText(handoverSummary())}><Copy size={15}/> Copy handover summary</button></div></div></section>
-        <section className="hero"><div className="hero-copy"><div className="hero-kicker">YOUR SUPPORT WORKSPACE · {username.toLocaleUpperCase()}</div><h1>We Digital Support</h1><p>Shared service replies stay safe. Your personal replies and preferences stay in your workspace.</p><div className="hero-productivity"><img src="/assets/illustrations/stopwatch.webp" width="60" height="40" alt=""/><span>Quick replies, smoother support</span><img className="workflow-mini" src="/assets/illustrations/workflow.webp" width="64" height="22" alt=""/></div></div><img className="hero-art" src={heroArt} width="700" height="498" alt="A support agent illustration" fetchPriority="high" decoding="async"/></section>
-        <div className="stats">{stats.map(s => <div className="stat" key={s.label}><div className="stat-icon">{s.icon}</div><div><div className="stat-value">{s.value}</div><div className="stat-label">{s.label}</div></div></div>)}</div>
-        <section className="library"><div className="section-head"><div className="library-title"><img src="/assets/illustrations/response-cards.webp" width="70" height="52" alt=""/><div><h2>Reply Library</h2><p>Browse shared responses and the replies in your workspace.</p></div></div><div className="copy-guidance"><img src="/assets/illustrations/copy-tip.webp" width="48" height="32" alt=""/><span>Choose a reply, then copy it in one click.</span></div><button className="btn light" onClick={exportTXT}><FileText size={17}/> Export TXT</button></div>
-          <div className="toolbar"><div className="search-wrap"><Search size={19}/><input ref={inputRef} value={search} onChange={e => setSearch(e.target.value)} placeholder="Search Arabic text, keyword, or /shortcut..." aria-label="Search responses and slash shortcuts"/><kbd>/ · ⌘ K</kbd></div><button className={`btn filter-btn ${onlyFavorites ? 'active' : 'light'}`} aria-label="Filter favorites" aria-pressed={onlyFavorites} onClick={() => setOnlyFavorites(f => !f)}><Star size={16}/> Favorites</button><button className={`btn filter-btn ${onlyPinned ? 'active' : 'light'}`} aria-pressed={onlyPinned} onClick={() => setOnlyPinned(p => !p)}><Pin size={15}/> Pinned</button></div>
-          <div className="composer-panel"><div className="composer-head"><strong>Message composer</strong><span>Combine replies, edit the wording, then copy. Nothing sends automatically.</span></div><textarea dir="auto" aria-label="Combined reply composer" value={composer} onFocus={() => setComposerUndo(composer)} onChange={e => setComposer(e.target.value)} placeholder="Add replies from the library, or type/edit a message here…"/><div className="composer-actions"><button className="btn light" onClick={() => { setComposer(composerUndo); notify('Last composer change undone'); }}><Undo2 size={15}/> Undo</button><button className="btn light" onClick={() => { setComposerUndo(composer); setComposer(''); }}>Clear</button><button className="btn primary" disabled={!composer.trim()} onClick={() => void copyText(composer.trim())}><Copy size={15}/> Copy message</button></div></div>
-          <div className="filter-line"><span>Showing <strong>{filtered.length}</strong> replies</span><span>{selected === 'All Responses' ? 'All categories' : `${selected} · ${categoryNames[selected] || selected}`}</span></div>
-          <div className="reply-grid">{workspace.recent.some(id => allReplies.some(r => r.id === id)) && <div className="recent-strip"><strong>Recently copied</strong>{workspace.recent.filter(id => allReplies.some(r => r.id === id)).map(id => { const r = allReplies.find(x => x.id === id)!; return <button key={id} onClick={() => clickCopy(r)} title={r.title}>{r.code}</button>; })}</div>}
-            {filtered.length ? displayed.map(r => <article className="reply-card" key={r.id} onFocus={() => setPreviewId(r.id)}><div className="reply-meta"><span className="code">{r.code}</span><span className="category-tag">{r.category}</span><span className={`ownership-tag ${r.isPublic ? 'shared' : 'personal'}`}>{r.isPublic ? 'Shared' : 'Yours'}</span><button className={`star-button ${r.favorite ? 'is-favorite' : ''}`} onClick={() => updateFavorite(r.id)} aria-label={r.favorite ? 'Remove favorite' : 'Add favorite'} aria-pressed={r.favorite}><Star size={18} fill={r.favorite ? 'currentColor' : 'none'}/></button><button className="icon-button" onClick={() => pinReply(r.id)} aria-label={workspace.pinned.includes(r.id) ? 'Unpin reply' : 'Pin reply'} title={workspace.pinned.includes(r.id) ? 'Unpin reply' : 'Pin reply'}><Pin size={16} fill={workspace.pinned.includes(r.id) ? 'currentColor' : 'none'}/></button></div><h3>{r.title}</h3><p dir="rtl" lang="ar" className="reply-text">{personalized(r)}</p><div className="reply-footer"><button className="btn copy-btn" onClick={() => clickCopy(r)}><Copy size={16}/> Copy</button><div className="card-actions"><button title="Add to combined composer" className="icon-button" aria-label={`Add ${r.code} to composer`} onClick={() => addToComposer(r)}><Plus size={17}/></button><button title="Edit before copying" className="icon-button" aria-label={`Edit ${r.code} before copy`} onClick={() => { setComposerUndo(composer); setComposer(personalized(r)); document.querySelector('.composer-panel')?.scrollIntoView({behavior:'smooth',block:'center'}); (document.querySelector('.composer-panel textarea') as HTMLTextAreaElement | null)?.focus(); }}><CopyPlus size={17}/></button>{!r.isPublic && <button title="Duplicate reply" className="icon-button" aria-label={`Duplicate ${r.code}`} onClick={() => duplicateReply(r)}><CopyPlus size={16}/></button>}{r.isPublic && r.hasOverride && <button title="Restore shared reply" className="icon-button" aria-label={`Restore shared ${r.code}`} onClick={() => resetPersonalOverride(r)}><ResetIcon size={16}/></button>}<button title={r.isPublic ? 'Make a personal version' : 'Edit your reply'} className="icon-button" aria-label={r.isPublic ? `Customize ${r.code} for me` : `Edit ${r.code}`} onClick={() => { setEditingPublic(r.isPublic); setEditing(r); }}><Pencil size={17}/></button>{!r.isPublic && <button title="Move to recently deleted" className="icon-button danger" aria-label={`Delete ${r.code}`} onClick={() => deleteReply(r)}><Trash2 size={17}/></button>}</div></div></article>) : <div className="empty-state"><Search size={31}/><h3>No matching replies</h3><p>Try another keyword or category, or add a private reply.</p><button className="btn secondary" onClick={() => { setSearch(''); setOnlyFavorites(false); setOnlyPinned(false); setSelected('All Responses'); }}>Clear filters</button></div>}
-            {filtered.length > visibleCount && <button className="load-more" onClick={() => setVisibleCount(count => count + 24)}>Show {Math.min(24, filtered.length - visibleCount)} more replies</button>}
+
+    <div className="main">
+      <header className="topbar">
+        <button className="icon-button menu-button" aria-label="Open categories" onClick={() => setMenuOpen(true)}><Menu size={21}/></button>
+        <div className="breadcrumb"><span>We Digital Support</span><b>/ {selected === ALL ? 'All replies' : selected}</b></div>
+        <div className="top-actions">
+          <button className="btn ghost" onClick={() => setShowProfile(true)} title="Workspace and handling preferences"><UserRound size={16}/><span>{username}</span></button>
+          <button className="btn ghost" onClick={() => update({ theme: workspace.theme === 'dark' ? 'light' : 'dark' })} title="Switch light / dark theme">{workspace.theme === 'dark' ? <Sun size={16}/> : <Moon size={16}/>}<span className="hide-md">{workspace.theme === 'dark' ? 'Light' : 'Dark'}</span></button>
+          <button className="btn ghost" onClick={() => setShowHelp(true)} title="Keyboard shortcuts and help"><Keyboard size={16}/><span className="hide-md">Shortcuts</span></button>
+          <button className="btn primary" onClick={() => setEditing(null)} title="Add my own reply (Ctrl/⌘ + N)"><Plus size={17}/><span>Add my reply</span></button>
+        </div>
+      </header>
+
+      <div className="content">
+        <section className="hero" aria-label="We Digital Support">
+          <div className="hero-copy">
+            <div className="hero-kicker">YOUR SUPPORT WORKSPACE · {username.toLocaleUpperCase()}</div>
+            <h1>We Digital Support</h1>
+            <p>Shared service replies stay safe. Your personal replies and preferences stay in your workspace.</p>
+            <div className="hero-foot">
+              <div className="stats">
+                <div><LayoutGrid size={15}/><b>{defaults.length}</b><span>Shared replies</span></div>
+                <div><Star size={15}/><b>{favoriteCount}</b><span>Favorites</span></div>
+                <div><ShieldCheck size={15}/><b>{workspace.customReplies.length}</b><span>Your replies</span></div>
+              </div>
+              <div className="hero-productivity"><img src={asset('stopwatch')} alt="" height="44"/><span>Quick replies,<br/>smoother support</span><img src={asset('workflow')} alt="" height="44"/></div>
+            </div>
           </div>
-        </section><footer className="site-footer"><img src="/assets/illustrations/support-team-footer.webp" width="260" height="102" loading="lazy" decoding="async" alt="Support team working together"/><div><strong>We Digital Support</strong><span>Independent productivity tool · Not affiliated with or endorsed by WE</span></div></footer>
-      </main>
+          <img className="hero-art" src={heroArt} alt="" fetchPriority="high"/>
+        </section>
+
+        <div className="workspace-grid">
+          <main className="library" id="library">
+            <div className="library-head">
+              <div className="library-title"><img src={asset('response-cards')} alt="" height="46"/><div><h2>Reply Library</h2><p>{workspace.customReplies.length} personal replies and {defaults.length} shared replies</p></div></div>
+              <div className="copy-guidance"><img src={asset('copy-tip')} alt="" height="40"/><span>Choose a reply, then copy it in one click.</span></div>
+              <button className="btn light" onClick={exportTXT} title="Download every reply as a text file"><FileText size={15}/>Export TXT</button>
+            </div>
+            <div className="library-sticky">
+              <div className="toolbar">
+                <div className="search-wrap"><Search size={18}/>
+                  <input ref={searchRef} type="search" role="searchbox" aria-label="Search replies" placeholder="Arabic text, keyword or /shortcut…" value={search} onChange={e => setSearch(e.target.value)} onKeyDown={onSearchKey} onFocus={() => { navTouched.current = false; }} enterKeyHint="go" autoComplete="off" spellCheck={false}/>
+                  {search ? <button className="icon-button small" aria-label="Clear search" title="Clear search (Esc)" onClick={() => { setSearch(''); searchRef.current?.focus(); }}><X size={15}/></button> : <kbd>/</kbd>}
+                </div>
+                <button className={`toggle${onlyFavorites ? ' on' : ''}`} aria-pressed={onlyFavorites} onClick={() => setOnlyFavorites(v => !v)}><Star size={15} fill={onlyFavorites ? 'currentColor' : 'none'}/>Favorites<b>{favoriteCount}</b></button>
+                <button className={`toggle${onlyPinned ? ' on' : ''}`} aria-pressed={onlyPinned} onClick={() => setOnlyPinned(v => !v)}><Pin size={15} fill={onlyPinned ? 'currentColor' : 'none'}/>Pinned<b>{pinnedCount}</b></button>
+              </div>
+              <p className="search-hint"><span><kbd>↑</kbd><kbd>↓</kbd> choose</span><span><kbd>Enter</kbd> copy</span><span><kbd>Shift</kbd>+<kbd>Enter</kbd> add to composer</span><span><kbd>Esc</kbd> clear</span></p>
+            </div>
+            {recentReplies.length > 0 && <div className="recent-strip"><span><History size={14}/>Recently copied</span>{recentReplies.map(r => <button key={r.id} className="chip" title={`Copy ${r.code} again: ${r.title}`} onClick={() => copyReply(r)}><b>{r.code}</b> {r.title}</button>)}</div>}
+            <div className="filter-line" role="status" aria-live="polite"><span>Showing <b>{filtered.length}</b> {filtered.length === 1 ? 'reply' : 'replies'}</span><span className="filter-category">{categoryLine(selected)}</span>{search.trim() && selected !== ALL && <button className="link" onClick={() => setSelected(ALL)}>Search all categories</button>}</div>
+            {displayed.length ? <div className="reply-grid">{displayed.map(r => <ReplyCard key={r.id} reply={r} text={personalized(r)} pinned={pinnedSet.has(r.id)} active={r.id === activeId} copied={copiedKey === r.id} actions={actions}/>)}</div>
+              : <div className="empty-state">{onlyFavorites && !search ? <img src={asset('favorites')} alt="" height="48"/> : <Search size={34}/>}<h3>{onlyFavorites && !search ? 'No favorites here yet' : 'No matching replies'}</h3><p>{onlyFavorites && !search ? 'Tap the star on a reply to keep it one click away.' : 'Try another keyword or category, or add a private reply.'}</p>{(search || selected !== ALL || onlyFavorites || onlyPinned) && <button className="btn light" onClick={() => { setSearch(''); setSelected(ALL); setOnlyFavorites(false); setOnlyPinned(false); }}>Show all replies</button>}</div>}
+            {filtered.length > displayed.length && <div className="load-more"><button className="btn light" onClick={() => setVisibleCount(c => c + PAGE)}>Show {Math.min(PAGE, filtered.length - displayed.length)} more · {filtered.length - displayed.length} left</button></div>}
+            <footer className="site-footer"><img src={asset('support-team-footer')} alt="Support team working together" height="64" loading="lazy" decoding="async"/><div><strong>We Digital Support</strong><span>Independent productivity tool · Not affiliated with or endorsed by WE</span></div></footer>
+          </main>
+
+          {compact && panelOpen && <button className="scrim panel-scrim" aria-label="Close composer panel" onClick={() => setPanelOpen(false)}/>}
+          <aside className={`side-panel${panelOpen ? ' open' : ''}`} aria-label="Message composer and handling workspace" inert={compact && !panelOpen}>
+            <div className="panel-bar"><strong>Current chat</strong>
+              <button className="btn ghost tiny" onClick={startNewChat} title="Clear customer details, the composer (Undo restores it) and any reminder"><Eraser size={14}/>New chat</button>
+              {compact && <button className="icon-button small" aria-label="Close panel" onClick={() => setPanelOpen(false)}><X size={17}/></button>}
+            </div>
+            {timer && <div className="banner timer-live" role="status"><Bell size={15}/><span>{timer.kind} reminder · {Math.floor(Math.max(0, timer.endsAt - timerNow) / 60000)}:{String(Math.floor((Math.max(0, timer.endsAt - timerNow) % 60000) / 1000)).padStart(2, '0')}</span><button className="icon-button small" aria-label="Cancel reminder" onClick={() => { setTimer(null); notify('Reminder cancelled'); }}><X size={14}/></button></div>}
+            {timerAlert && <div className="banner alert" role="alert"><TriangleAlert size={15}/><span>{timerAlert} reminder finished — check the conversation.</span><button className="icon-button small" aria-label="Dismiss reminder alert" onClick={() => setTimerAlert('')}><X size={14}/></button></div>}
+            <Composer state={composer} copied={copiedKey === 'composer'} focusRequest={focusReq} onChange={fn => setComposer(fn)}
+              onEdit={(id, text) => setComposer(old => setPartText(old, id, text))} onRemove={id => setComposer(old => removePart(old, id))} onMove={(id, dir) => setComposer(old => movePart(old, id, dir))}
+              onAddBlank={() => { const id = makeId(); setComposer(old => addBlank(old, id).state); setFocusReq({ id, n: Date.now() }); }}
+              onUndo={() => { setComposer(old => undoComposer(old)); notify('Last composer change undone'); }} onClear={() => { setComposer(old => clearComposer(old)); notify('Composer cleared · Undo brings it back'); }} onCopy={() => { void copyComposer(); }}/>
+            <div className="panel-scroll">
+              <HandlingPanel customer={customer} onCustomer={(k, v) => setCustomer(c => ({ ...c, [k]: v }))} onClearDetails={() => { setCustomer({}); notify('Customer details cleared'); }}
+                previewCode={activeReply?.code || ''} previewText={activeReply ? personalized(activeReply) : ''}
+                workflow={workflow} onWorkflow={(patch: Partial<Workflow>) => update(cur => ({ ...cur, workflow: { ...cur.workflow, ...patch } }))}
+                suggestions={suggestions} onCopyReply={r => { void copyReply(r); }} onAddReply={r => addToComposer(r)}
+                timer={timer} timerNow={timerNow} onStartReminder={startReminder} onCopyHandover={() => { void copyHandover(); }} open={panelSections} onOpen={setPanelSections}/>
+            </div>
+          </aside>
+        </div>
+      </div>
     </div>
-    <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={e => void importJSON(e.target.files?.[0])}/>
-    {editing !== undefined && <ReplyForm initial={editing ? { code: editing.code, title: editing.title, category: editing.category, text: editing.text, keywords: editing.keywords } : emptyDraft} replies={allReplies} availableCategories={allCategories} isPublic={editingPublic} onSave={saveReply} onClose={() => setEditing(undefined)}/>}
-    {showCategory && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setShowCategory(false); }}><section className="modal" role="dialog" aria-modal="true" aria-label="Add private category"><div className="modal-heading"><div><h2>Add a private category</h2><p className="hint">Only {username}'s workspace will see this category.</p></div><button className="icon-button" onClick={() => setShowCategory(false)} aria-label="Close"><X/></button></div><form onSubmit={e => { e.preventDefault(); addCategory(); }}><label>Category name<input autoFocus maxLength={60} value={categoryDraft} onChange={e => { setCategoryDraft(e.target.value); setCategoryError(''); }} placeholder="Example: Follow up"/></label>{categoryError && <p className="error" role="alert">{categoryError}</p>}<div className="modal-actions"><button type="button" className="btn secondary" onClick={() => setShowCategory(false)}>Cancel</button><button type="submit" className="btn primary">Add category</button></div></form></section></div>}
-    {showTrash && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setShowTrash(false); }}><section className="modal" role="dialog" aria-modal="true" aria-label="Recently deleted replies"><div className="modal-heading"><div><h2>Recently deleted replies</h2><p className="hint">Restore a reply to return it to your private library.</p></div><button className="icon-button" onClick={() => setShowTrash(false)} aria-label="Close"><X/></button></div>{workspace.deletedReplies.length ? workspace.deletedReplies.map(r => <div className="trash-row" key={r.id}><span><b>{r.code}</b> · {r.title}</span><button className="btn secondary" onClick={() => restoreDeleted(r.id)}><Undo2 size={15}/> Restore</button></div>) : <p className="hint">Nothing here. Deleted personal replies can be restored for recovery.</p>}<div className="modal-actions"><button className="btn secondary" onClick={() => setShowTrash(false)}>Done</button></div></section></div>}
-    {showProfile && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setShowProfile(false); }}><section className="modal" role="dialog" aria-modal="true" aria-label="Workspace settings"><div className="modal-heading"><div><h2>{username}'s workspace</h2><p className="hint">Saved only in this browser under this username.</p></div><button className="icon-button" onClick={() => setShowProfile(false)} aria-label="Close"><X/></button></div><label>My handling preferences<textarea rows={5} maxLength={4000} value={workspace.handlingNotes} onChange={e => update({ handlingNotes: e.target.value })} placeholder="For example: preferred tone, when to escalate, or reminders for your workflow. Keep customer data out."/></label><div className="login-notice inline-notice"><LockKeyhole size={17}/><span>Username is not verified. Another person can enter the same username on this device and see its local workspace.</span></div><div className="modal-actions"><button className="btn secondary" onClick={() => setShowProfile(false)}>Done</button><button className="btn danger-button" onClick={switchWorkspace}><UserRound size={16}/> Switch username</button></div></section></div>}
-    {showHelp && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setShowHelp(false); }}><section className="modal" role="dialog" aria-modal="true" aria-label="Help"><div className="modal-heading"><h2>Shortcuts & Workspace</h2><button className="icon-button" onClick={() => setShowHelp(false)} aria-label="Close"><X/></button></div><div className="help-row"><kbd>Ctrl / ⌘ + K or /</kbd> Focus search</div><div className="help-row"><kbd>Ctrl / ⌘ + N</kbd> Add a personal reply</div><div className="help-row"><kbd>Alt + ↑ / ↓</kbd> Move between reply copy buttons</div><div className="help-row"><kbd>Esc</kbd> Close dialog</div><p className="hint">Add reply cards to the composer to combine and edit a message before copying. Customer fields are temporary and clear when you start the next chat. Timers are reminders only; the app never sends messages. Shared replies cannot be deleted. Username profiles remain local to this browser and are not password-protected or synchronized.</p><div className="modal-actions"><button className="btn secondary" onClick={exportJSON}><Download size={16}/> Backup my workspace</button><button className="btn danger-button" onClick={() => { setShowHelp(false); resetWorkspace(); }}><RotateCcw size={16}/> Reset my workspace</button></div><div className="small-note"><ShieldCheck size={13}/> Unofficial, independent tool. Not affiliated with WE.</div></section></div>}
-    <ClipboardNotice message={toast}/>{menuOpen && <div className="mobile-overlay" onClick={() => setMenuOpen(false)}/>}
+
+    {compact && !panelOpen && <button className="panel-fab" onClick={() => setPanelOpen(true)} aria-label="Open composer and handling panel"><PanelRightOpen size={18}/>Composer{parts ? <b>{parts}</b> : null}</button>}
+    {toast && <div className={`toast ${toast.kind}`} role={toast.kind === 'error' ? 'alert' : 'status'} key={toast.id}>{toast.text}</div>}
+
+    {editing !== undefined && <ReplyForm initial={draft} replies={allReplies} availableCategories={allCategories} isPublic={!!editing?.isPublic} onClose={() => setEditing(undefined)} onSave={saveReply}/>}
+    {showCategory && <Modal title="Add my category" subtitle="Private categories are saved only in your workspace." onClose={() => { setShowCategory(false); setCategoryError(''); }} width={440}>
+      <form onSubmit={e => { e.preventDefault(); addCategory(); }}><label>Category name<input data-autofocus value={categoryDraft} maxLength={60} onChange={e => { setCategoryDraft(e.target.value); setCategoryError(''); }} placeholder="Example: Escalations"/></label>{categoryError && <p className="error" role="alert">{categoryError}</p>}<div className="modal-actions"><button type="button" className="btn secondary" onClick={() => { setShowCategory(false); setCategoryError(''); }}>Cancel</button><button className="btn primary" type="submit">Add category</button></div></form>
+    </Modal>}
+    {showTrash && <Modal title="Recently deleted" subtitle="Your deleted personal replies. Restore one to bring it back." onClose={() => setShowTrash(false)} width={640}>
+      {workspace.deletedReplies.length ? <div className="trash-list">{workspace.deletedReplies.map(r => <div className="trash-row" key={r.id}><div><b>{r.code}</b> {r.title}<p dir="rtl" lang="ar">{r.text}</p></div><button className="btn light" onClick={() => restoreDeleted(r)}><RotateCcw size={14}/>Restore</button></div>)}</div> : <p className="hint">Nothing here. Deleted personal replies will appear in this list.</p>}
+    </Modal>}
+    {showProfile && <Modal title="Workspace" subtitle={`Signed in as “${username}” in this browser.`} onClose={() => setShowProfile(false)} width={540}>
+      <label>My handling preferences<textarea data-autofocus rows={5} maxLength={4000} value={workspace.handlingNotes} onChange={e => update({ handlingNotes: e.target.value })} placeholder="Your own reminders, e.g. preferred wording or order of checks."/></label>
+      <p className="hint">Saved only in this browser. A username is not a password; anyone using this browser can open it.</p>
+      <div className="modal-actions"><button className="btn secondary" onClick={() => { setShowProfile(false); onSwitch(); }}>Switch username</button><button className="btn primary" onClick={() => setShowProfile(false)}>Done</button></div>
+      <div className="danger-zone"><div><strong>Danger zone</strong><p className="hint">Erase your private replies, categories, favorites and preferences in this browser.</p></div><button className="btn danger" onClick={() => { setShowProfile(false); setShowReset(true); }}><Trash2 size={15}/>Reset my workspace…</button></div>
+    </Modal>}
+    {showReset && <Modal title="Reset your private workspace?" subtitle={`This only affects “${username}” in this browser.`} onClose={() => setShowReset(false)} width={520}>
+      <p><b>Permanently deleted:</b> your personal replies, your personal versions of shared replies, your private categories, favorites, the recently-copied list, and your handling-preferences note. Pins on your personal replies go with them.</p>
+      <p><b>Not changed:</b> the shared replies, pins on shared replies, Recently deleted, the handling workspace (service, checklist, notes, reminders) and your theme.</p>
+      <p className="hint">This cannot be undone. Download a backup first if you might want anything back.</p>
+      <div className="modal-actions"><button className="btn light push-left" onClick={exportJSON}><Download size={15}/>Back up first</button><button className="btn secondary" data-autofocus onClick={() => setShowReset(false)}>Cancel</button><button className="btn danger" onClick={resetWorkspace}>Reset workspace</button></div>
+    </Modal>}
+    {showHelp && <Modal title="Shortcuts & help" subtitle="Everything below works without leaving the keyboard." onClose={() => setShowHelp(false)} width={620}>
+      <div className="shortcut-grid">
+        <div><kbd>/</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd><span>Focus search</span></div>
+        <div><kbd>↑</kbd> <kbd>↓</kbd><span>Choose a result (while in search)</span></div>
+        <div><kbd>Enter</kbd><span>Copy the highlighted reply</span></div>
+        <div><kbd>Shift</kbd>+<kbd>Enter</kbd><span>Add it to the composer instead</span></div>
+        <div><kbd>Esc</kbd><span>Clear the search, or close a dialog</span></div>
+        <div><kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd><span>Jump between reply cards</span></div>
+        <div><kbd>←</kbd> <kbd>→</kbd><span>Move between a card's buttons</span></div>
+        <div><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd><span>Copy the composer message (inside the composer)</span></div>
+        <div><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>N</kbd><span>Add my own reply</span></div>
+      </div>
+      <h3 className="help-h">Card buttons</h3>
+      <p><b>Copy</b> copies the reply with customer details filled in. <b>Add</b> puts it in the composer so you can combine several replies. <b>Edit first</b> adds it to the composer and puts the cursor there. The stored reply never changes. To change the stored reply itself, use <b>⋯ → Customize / Edit stored reply</b>.</p>
+      <h3 className="help-h">How it works</h3>
+      <p>Add reply cards to the composer to combine and edit a message before copying. Customer fields are temporary and clear when you start the next chat. Timers are reminders only; the app never sends messages. Shared replies cannot be deleted. Username profiles remain local to this browser and are not password-protected or synchronized. Use <b>Export my backup</b> in the sidebar to keep a copy.</p>
+      <div className="modal-actions"><button className="btn light" onClick={exportJSON}><Download size={15}/>Backup my workspace</button><button className="btn primary" onClick={() => setShowHelp(false)}>Done</button></div>
+    </Modal>}
   </div>;
 }
+
